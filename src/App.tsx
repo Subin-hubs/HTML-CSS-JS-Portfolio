@@ -134,7 +134,6 @@ function Navbar({ active, time, dark, toggle, darkScene }: { active: string; tim
       <div className="flex items-center justify-end gap-2 sm:gap-3">
         <button type="button" onClick={toggle} aria-label={dark ? 'Use light mode' : 'Use dark mode'} className="body-copy grid size-11 shrink-0 place-items-center rounded-full border border-line transition hover:bg-card" aria-pressed={dark}>{dark ? '☀' : '◐'}</button>
         <div className="hidden items-center gap-3 whitespace-nowrap lg:flex">
-          <span className={`${label} inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-2 text-ink`}><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-ink motion-safe:animate-availability" />Available<span className="sr-only"> for work</span></span>
           <Button to="/contact" magnetic>Let’s talk</Button>
         </div>
         <button className="site-label flex min-h-11 items-center gap-2 rounded-full border border-line px-4 lg:hidden" onClick={() => dialog.current?.showModal()}>Menu <span aria-hidden="true">☰</span></button>

@@ -13,7 +13,6 @@
   --animate-mask-rise: mask-rise 850ms cubic-bezier(.22,1,.36,1) backwards;
   --animate-marquee: marquee 30s linear infinite var(--home-motion, running);
   --animate-marquee-reverse: marquee 36s linear infinite reverse var(--home-motion, running);
-  --animate-availability: availability 3s ease-out infinite var(--home-motion, running);
   --animate-square-in: square-in 600ms cubic-bezier(.22,1,.36,1) backwards;
 }
 
@@ -34,10 +33,6 @@
 @keyframes mask-rise { from { transform: translateY(111%); } to { transform: translateY(0); } }
 @keyframes photo-rise { from { opacity: 0; transform: translateY(25px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes marquee { to { transform: translateX(-50%); } }
-@keyframes availability {
-  0%, 50%, 100% { box-shadow: 0 0 0 0 transparent; }
-  15% { box-shadow: 0 0 0 5px color-mix(in srgb, currentColor 25%, transparent); }
-}
 @keyframes square-in { from { opacity: .15; transform: scale(.45); } to { opacity: 1; transform: scale(1); } }
 
 @utility display-type {
