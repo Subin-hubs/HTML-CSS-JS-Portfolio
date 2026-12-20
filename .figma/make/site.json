@@ -1,0 +1,10 @@
+{
+  "description": "Explore Subin Tamang’s portfolio of Flutter apps, websites, and UI/UX work, with project case studies, services, and a direct contact form.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
