@@ -5,8 +5,7 @@
   --font-sans: "Bricolage Grotesque", sans-serif;
   --font-hand: "Caveat", cursive;
   --color-accent: #ff5a1f;
-  --animate-panel-in: panel-in 200ms ease-out both;
-  --animate-panel-out: panel-out 200ms ease-out both;
+  --animate-panel: panel 700ms both;
   --animate-home-rise: home-rise 750ms cubic-bezier(.22,1,.36,1) backwards;
   --animate-headline-rise: headline-rise 850ms cubic-bezier(.22,1,.36,1) backwards;
   --animate-photo-rise: photo-rise 900ms cubic-bezier(.22,1,.36,1) 100ms backwards;
@@ -26,8 +25,14 @@
   --color-on-accent: var(--light-ink);
 }
 
-@keyframes panel-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
-@keyframes panel-out { from { transform: translateY(0); } to { transform: translateY(-100%); } }
+@keyframes panel {
+  0% { transform: translateY(100%); animation-timing-function: cubic-bezier(.22,1,.36,1); }
+  42.86% { transform: translateY(0); animation-timing-function: linear; }
+  57.14% { transform: translateY(0); animation-timing-function: cubic-bezier(.64,0,.78,0); }
+  100% { transform: translateY(-100%); }
+}
+@keyframes intro-fade { from { opacity: 0; } }
+@keyframes intro-line { from { transform: translateY(130%); } }
 @keyframes home-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes headline-rise { from { opacity: 0; transform: translateY(52px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes mask-rise { from { transform: translateY(111%); } to { transform: translateY(0); } }
@@ -140,3 +145,23 @@
     }
   }
 }
+
+/* Preloader. Left out of the layers on purpose: these must beat the hero's opacity utilities. */
+[data-intro] .intro-line { clip-path: inset(-.08em -.1em -.2em); }
+[data-intro='hold'] .intro-line > span { visibility: hidden; }
+[data-intro='hold'] .intro-item { opacity: 0; }
+[data-intro='reveal'] .intro-line > span { animation: intro-line calc(600ms * var(--intro-pace, 1)) cubic-bezier(.65,0,.35,1) calc(var(--intro-i, 0) * 150ms * var(--intro-pace, 1)) backwards; }
+[data-intro='reveal'] .intro-item { animation: intro-fade calc(400ms * var(--intro-pace, 1)) ease-in-out calc((180ms + var(--intro-i, 0) * 120ms) * var(--intro-pace, 1)) backwards; }
+
+/* Word preloader: swap this block with the one above to bring it back.
+   "made with care." and the laptop arrive from the preloader itself, unless it was skipped.
+[data-intro] .intro-line { clip-path: inset(-.08em -.1em -.2em); }
+[data-intro='hold'] .intro-line > span { visibility: hidden; }
+[data-intro='hold'] :is(.intro-item, .intro-laptop) { opacity: 0; }
+[data-intro] .intro-laptop { --intro-i: 1; }
+[data-intro] .intro-laptop .intro-item { --intro-i: 2; }
+[data-intro='reveal'] .intro-line:not(.intro-land) > span { animation: intro-line 700ms cubic-bezier(.65,0,.35,1) backwards; }
+[data-intro='reveal'] .intro-item { animation: intro-fade 400ms ease-in-out max(0ms, (var(--intro-i, 0) - 1) * 120ms) backwards; }
+[data-intro='skip'] .intro-line > span { animation: intro-line 350ms cubic-bezier(.65,0,.35,1) calc(var(--intro-i, 0) * 60ms) backwards; }
+[data-intro='skip'] :is(.intro-item, .intro-laptop) { animation: intro-fade 300ms ease-in-out calc(var(--intro-i, 0) * 40ms) backwards; }
+*/

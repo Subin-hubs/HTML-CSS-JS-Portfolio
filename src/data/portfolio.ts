@@ -48,7 +48,6 @@ export const profile = {
   availability: "Open to Flutter developer roles & internships",
   tagline:
     "I build and ship cross-platform mobile apps with clean architecture. My latest app, Afforda, is live on Google Play in 5 languages.",
-  photo: "/images/subin.png",
   logo: "/images/logo.png",
   email: "subintamang008@gmail.com",
   github: "https://github.com/Subin-hubs",

@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, MouseEvent, ReactNode, PointerEvent } from 'react'
 import DotGrid from './DotGrid'
+import Preloader from './Preloader'
+// Word preloader: import Preloader from './WordPreloader'
 import TechMarquee from './TechMarquee'
 import { certificates as realCerts, education as realEducation, emailjsConfig, featuredProject, profile, projects as realProjects } from './data/portfolio'
 
@@ -124,7 +126,7 @@ function Navbar({ active, time, dark, toggle, darkScene }: { active: string; tim
     update(); window.addEventListener('scroll', update, { passive: true })
     return () => window.removeEventListener('scroll', update)
   }, [active])
-  return <header data-theme={darkScene ? 'dark-section' : undefined} className={`sticky top-0 z-40 border-b border-line text-ink transition-[translate] duration-700 ease-[cubic-bezier(.22,1,.36,1)] ${hidden ? 'focus-within:translate-y-0 hover:translate-y-0 motion-safe:-translate-y-full' : ''} ${darkScene || !compact ? 'bg-paper' : 'bg-card'}`}>
+  return <header data-theme={darkScene ? 'dark-section' : undefined} className={`intro-item sticky top-0 z-40 border-b border-line text-ink transition-[translate] duration-700 ease-[cubic-bezier(.22,1,.36,1)] ${hidden ? 'focus-within:translate-y-0 hover:translate-y-0 motion-safe:-translate-y-full' : ''} ${darkScene || !compact ? 'bg-paper' : 'bg-card'}`}>
     <div className={`${shell} grid grid-cols-[1fr_auto] items-center gap-4 transition-[height] lg:grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] ${compact ? 'h-16' : 'h-20'}`}>
       <div className="flex items-center gap-5 xl:gap-8"><Link to="/" className="inline-flex min-h-11 items-center text-[29px] font-semibold tracking-[-.09em]">Subin.</Link><span className={`${label} hidden whitespace-nowrap text-muted xl:inline`}>Kathmandu <span className="text-ink">{time}</span></span></div>
       <nav aria-label="Main navigation" className="relative isolate hidden grid-cols-5 items-center rounded-full border border-line bg-card p-1 lg:grid">
@@ -197,10 +199,11 @@ function heroBeat(progress: number, from: number, to: number) {
 }
 function HeroLaptop() {
   const [baseMissing, setBaseMissing] = useState(false)
+  const [baseReady, setBaseReady] = useState(false)
   return <div data-layer="Laptop" aria-hidden="true" className="pointer-events-none absolute inset-0 origin-[50%_31%] [transform:translate3d(var(--laptop-x,0px),var(--laptop-y,0px),0)_scale(var(--laptop-scale,1))]">
     <div className="absolute inset-x-0 bottom-0 aspect-[666/460] rounded-[4%] bg-[#303030] shadow-[0_14px_27px_-9px_#0007,0_2px_4px_#0006]">
       {baseMissing ? <><div className="absolute inset-x-[5%] top-[9%] h-[48%] rounded-md border border-[#555] bg-[repeating-linear-gradient(90deg,transparent_0_6%,#333_6%_7%),repeating-linear-gradient(0deg,#121212_0_15%,#444_15%_19%)]" /><div className="absolute inset-x-[28%] bottom-[4%] h-[38%] rounded-md border border-[#191919] bg-[#363636]" /></> :
-        <img src={`${import.meta.env.BASE_URL}laptop-base.webp`} alt="" className="block size-full grayscale" onError={() => setBaseMissing(true)} />}
+        <img src={`${import.meta.env.BASE_URL}laptop-base.webp`} alt="" className={`block size-full grayscale transition-opacity duration-300 ${baseReady ? '' : 'opacity-0'}`} onLoad={() => setBaseReady(true)} onError={() => setBaseMissing(true)} />}
     </div>
     <div className="absolute inset-x-0 bottom-[69%] aspect-[666/460] origin-bottom [transform:perspective(var(--lid-perspective,1800px))_rotateX(var(--lid-angle,-68deg))] [transform-style:preserve-3d]">
       <div className="absolute inset-0 rounded-[4%] border border-[#71716d] bg-[linear-gradient(145deg,#777773_0%,#3d3d3b_40%,#4f4f4c_76%,#272726_100%)] shadow-[inset_0_1px_1px_#fff6] [backface-visibility:hidden] [transform:rotateX(180deg)]">
@@ -220,9 +223,10 @@ function HeroLaptop() {
 }
 function HeroPhone() {
   const [missing, setMissing] = useState(false)
-  return <div data-layer="Phone" aria-hidden="true" className="pointer-events-none absolute left-[108%] top-[42%] aspect-[178/361] w-[26.7%] rounded-[17%] bg-[#141414] shadow-[0_10px_17px_-4px_#0007] [translate:0_var(--phone-y,0px)] opacity-[var(--phone-opacity,1)]">
+  const [ready, setReady] = useState(false)
+  return <div data-layer="Phone" aria-hidden="true" className="intro-item [--intro-i:4] pointer-events-none absolute left-[108%] top-[42%] aspect-[178/361] w-[26.7%] rounded-[17%] bg-[#141414] shadow-[0_10px_17px_-4px_#0007] [translate:0_var(--phone-y,0px)] opacity-[var(--phone-opacity,1)]">
     {missing ? <span className="site-label absolute inset-1 grid place-items-center rounded-[inherit] border border-white/30 text-center text-[var(--dark-ink)]">Afforda</span> :
-      <img src={`${import.meta.env.BASE_URL}desk-phone.webp`} alt="" className="block size-full grayscale" onError={() => setMissing(true)} />}
+      <img src={`${import.meta.env.BASE_URL}desk-phone.webp`} alt="" className={`block size-full grayscale transition-opacity duration-300 ${ready ? '' : 'opacity-0'}`} onLoad={() => setReady(true)} onError={() => setMissing(true)} />}
   </div>
 }
 function Hero({ children }: { children: ReactNode }) {
@@ -318,15 +322,15 @@ function Hero({ children }: { children: ReactNode }) {
     <section id="scene-01" ref={stage} tabIndex={-1} aria-label="Introduction" className="relative isolate overflow-hidden">
       <div className={`${shell} grid min-h-[calc(100svh-243px)] grid-rows-[auto_auto_auto_minmax(120px,1fr)] gap-y-3 pt-4 pb-8 md:min-h-[calc(100svh-291px)] max-lg:[@media(max-height:670px)]:grid-rows-[auto_auto_auto_minmax(104px,1fr)] max-lg:[@media(max-height:670px)]:gap-y-2 max-lg:[@media(max-height:670px)]:pt-2 lg:min-h-[calc(100svh-221px)] lg:grid-cols-[minmax(190px,1fr)_minmax(0,2fr)_minmax(152px,1fr)] lg:grid-rows-[auto_minmax(150px,1fr)] lg:gap-x-5 lg:pt-7 lg:pb-12`}>
         <h1 className="hero-title relative z-0 min-w-0 translate-y-[var(--hero-lift,0px)] text-ink opacity-[var(--hero-chrome,1)] lg:col-span-3">
-          <span className="block">Apps &amp; websites,{' '}</span>
-          <span className="mt-2 block">made with care.</span>
+          <span className="intro-line block"><span className="block">Apps &amp; websites,{' '}</span></span>
+          <span className="intro-line intro-land mt-2 block [--intro-i:1]"><span className="block">made with care.</span></span>
         </h1>
         <div inert={engaged} className="relative z-20 grid translate-y-[var(--hero-lift,0px)] gap-2 opacity-[var(--hero-chrome,1)] lg:col-start-1 lg:row-start-2 lg:mb-5 lg:self-center lg:gap-4">
-          <p className="max-w-xs text-muted">Flutter developer, web developer &amp; UI/UX designer — Kathmandu.</p>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-[360px]:gap-x-1 max-[360px]:[&>a]:gap-2 max-[360px]:[&>a]:px-3"><Button to="/contact">Start a project</Button><button type="button" onClick={scrollToWork} className={secondary}>See the work <span aria-hidden="true">↓</span></button></div>
+          <p className="intro-item max-w-xs text-muted [--intro-i:2]">Flutter developer, web developer &amp; UI/UX designer — Kathmandu.</p>
+          <div className="intro-item flex flex-wrap items-center gap-x-4 gap-y-2 [--intro-i:3] max-[360px]:gap-x-1 max-[360px]:[&>a]:gap-2 max-[360px]:[&>a]:px-3"><Button to="/contact">Start a project</Button><button type="button" onClick={scrollToWork} className={secondary}>See the work <span aria-hidden="true">↓</span></button></div>
         </div>
         <div className="relative isolate order-last flex items-end justify-center [container-type:size] lg:order-none lg:col-start-2 lg:row-start-2">
-          <div ref={frame} className="relative aspect-square w-[min(69%,100cqh,420px)] -translate-x-[12%] lg:w-[min(74%,100cqh,570px)]">
+          <div ref={frame} className="intro-laptop relative aspect-square w-[min(69%,100cqh,420px)] -translate-x-[12%] lg:w-[min(74%,100cqh,570px)]">
             <HeroLaptop />
             <HeroPhone />
             <div inert={engaged} className="absolute inset-0">
@@ -335,15 +339,15 @@ function Hero({ children }: { children: ReactNode }) {
           </div>
         </div>
         <div inert={engaged} className="relative z-20 flex translate-y-[var(--hero-lift,0px)] flex-col gap-2 opacity-[var(--hero-chrome,1)] lg:col-start-3 lg:row-start-2 lg:w-[152px] lg:self-center lg:justify-self-end">
-          <ul aria-label="Projects by skill" className="flex flex-wrap gap-x-1 gap-y-1 lg:flex-col lg:items-start">
+          <ul aria-label="Projects by skill" className="intro-item [--intro-i:4] flex flex-wrap gap-x-1 gap-y-1 lg:flex-col lg:items-start">
             {heroSkills.map(([skill, project], i) => <li key={skill}><Link to={casePath(project)} className={`${label} inline-flex min-h-11 items-center rounded-full border bg-white px-2 text-on-accent transition hover:border-[#909090] lg:px-3 ${i === 0 ? 'border-accent' : 'border-[#d9d9d6]'}`}>{skill}</Link></li>)}
           </ul>
-          <MarginNote pointing="down" className="self-end lg:hidden">my first app is live on Play Store!</MarginNote>
-          <MarginNote className="hidden lg:inline-flex xl:-ml-16">my first app is live on Play Store!</MarginNote>
+          <MarginNote pointing="down" className="intro-item self-end [--intro-i:5] lg:hidden">my first app is live on Play Store!</MarginNote>
+          <MarginNote className="intro-item hidden [--intro-i:5] lg:inline-flex xl:-ml-16">my first app is live on Play Store!</MarginNote>
         </div>
       </div>
     </section>
-      <TechMarquee note={<MarginNote pointing="down" angle={2}>still learning every day</MarginNote>} />
+      <div className="intro-item [--intro-i:6]"><TechMarquee note={<MarginNote pointing="down" angle={2}>still learning every day</MarginNote>} /></div>
       <div inert={pinned && !workVisible} className="relative z-20 border-t border-line bg-paper motion-safe:absolute motion-safe:inset-x-0 motion-safe:bottom-[var(--hero-strip-height,0px)] motion-safe:translate-y-[var(--work-rise,90px)] motion-safe:opacity-[var(--work-reveal,0)]">
         <WorkHeading />
       </div>
@@ -765,7 +769,7 @@ function Experience() {
 }
 function About() {
   return <><PageHeader title="Hi, I’m Subin. I build things.">Flutter developer, web developer and interface designer. Based in Kathmandu, Nepal.</PageHeader>
-    <section className={`${shell} ${sectionSpace} grid items-center gap-8 md:grid-cols-12`}><figure className={`${card} overflow-hidden md:col-span-5`}><img src={asset(profile.photo)} alt="Portrait of Subin Tamang" className="aspect-[4/5] w-full object-cover object-top" /><figcaption className={`${label} px-4 py-4 text-muted`}>Fig. 01 / Subin Tamang</figcaption></figure><div className="md:col-span-7 md:pl-5"><h2 className="section-title">Crafting apps, one widget at a time.</h2><div className="my-5 grid max-w-2xl gap-4 text-muted">{profile.about.map(t => <p key={t.slice(0, 20)}>{t}</p>)}</div><div className="flex flex-wrap items-center gap-x-5 gap-y-3"><CV /><a className={secondary} href={profile.github} target="_blank" rel="noreferrer">GitHub {arrow}</a><a className={secondary} href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn {arrow}</a></div></div></section>
+    <section className={`${shell} ${sectionSpace} grid gap-4 md:grid-cols-[1fr_2fr] md:gap-8`}><h2 className="section-title">Crafting apps, one widget at a time.</h2><div><div className="mb-5 grid max-w-2xl gap-4 text-muted">{profile.about.map(t => <p key={t.slice(0, 20)}>{t}</p>)}</div><div className="flex flex-wrap items-center gap-x-5 gap-y-3"><CV /><a className={secondary} href={profile.github} target="_blank" rel="noreferrer">GitHub {arrow}</a><a className={secondary} href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn {arrow}</a></div></div></section>
     <Skills /><Experience />
   </>
 }
@@ -929,7 +933,8 @@ export default function App() {
   const [location, setLocation] = useState(getRoute)
   const [time, setTime] = useState(() => kathmandu.format())
   const [dark, setDark] = useState(false)
-  const [transition, setTransition] = useState<{ title: string; out: boolean } | null>(null)
+  const [transition, setTransition] = useState<{ title: string; id: number; page: boolean } | null>(null)
+  const [intro, setIntro] = useState(true)
   const timers = useRef<number[]>([])
   const destination = useRef(location)
   const main = useRef<HTMLElement>(null)
@@ -955,8 +960,9 @@ export default function App() {
     const reveal = () => { setDarkScene(false); setLocation(to); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus({ preventScroll: true })) }
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setTransition(null); reveal(); return }
     const title = describe(to.split('?')[0])
-    setTransition({ title, out: false })
-    timers.current = [window.setTimeout(() => { reveal(); setTransition({ title, out: true }) }, 200), window.setTimeout(() => setTransition(null), 400)]
+    setTransition({ title, id: performance.now(), page: pages.includes(title) })
+    // Swap pages while the panel covers the screen: 300ms in, 100ms held, 300ms out.
+    timers.current = [window.setTimeout(reveal, 310), window.setTimeout(() => setTransition(null), 700)]
   }
   function go(to: string) {
     if (getRoute() !== to) window.history.pushState(null, '', `#${to}`)
@@ -977,8 +983,10 @@ export default function App() {
     <Navbar active={active} time={time} dark={dark} darkScene={darkScene} toggle={() => setDark(!dark)} />
     <main ref={main} id="main-content" tabIndex={-1} className="focus:outline-none">{project ? <CaseStudy p={project} /> : post ? <Article p={post} /> : path === '/' ? <Home /> : path === '/work' ? <Work /> : path === '/about' ? <About /> : path === '/blog' ? <Blog /> : path === '/contact' ? <Contact key={location} service={new URLSearchParams(query).get('service') ?? ''} /> : <NotFound />}</main>
     <div data-grid-dark data-theme="dark-section" className="bg-paper text-ink in-data-[grid-ready]:bg-transparent"><Banner to={url(next)} name={next} /><Footer closing={path === '/'} /></div>
-    {active !== 'Contact' && <div id="mobile-contact-bar" data-theme={darkScene ? 'dark-section' : undefined} className="fixed inset-x-0 bottom-0 z-30 flex justify-end border-t border-line bg-card px-5 py-2 pb-[max(8px,env(safe-area-inset-bottom))] lg:hidden"><Button to="/contact">Let’s talk</Button></div>}
+    {active !== 'Contact' && <div id="mobile-contact-bar" data-theme={darkScene ? 'dark-section' : undefined} className="intro-item fixed inset-x-0 bottom-0 z-30 flex justify-end [--intro-i:6] border-t border-line bg-card px-5 py-2 pb-[max(8px,env(safe-area-inset-bottom))] lg:hidden"><Button to="/contact">Let’s talk</Button></div>}
     <CustomCursor route={location} />
-    {transition && <div aria-hidden="true" data-theme="dark-section" className={`pointer-events-none fixed inset-0 z-50 grid place-items-center bg-paper p-5 text-center text-ink ${transition.out ? 'animate-panel-out' : 'animate-panel-in'}`}><span className="display-type text-[clamp(4rem,12vw,10rem)]">{transition.title}</span></div>}
+    {transition && <div key={transition.id} aria-hidden="true" className="pointer-events-none fixed inset-0 z-[52] grid animate-panel place-items-center bg-[#ececea] p-5 text-center text-[#111111]"><span className={transition.page ? 'display-type text-[72px]' : 'section-title'}>{transition.title}</span></div>}
+    {intro && <Preloader laptop={path === '/' ? undefined : <HeroLaptop />} onDone={() => setIntro(false)} />}
+    {/* Word preloader: {intro && <Preloader laptop={<HeroLaptop />} onDone={() => setIntro(false)} />} */}
   </div></Route.Provider>
 }

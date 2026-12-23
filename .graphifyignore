@@ -1,0 +1,11 @@
+# Legacy pre-React site, not imported by src/
+assets/
+style.css
+# Figma Make plumbing and generated files
+.figma/
+vite.config.ts
+pnpm-lock.yaml
+# Images cost vision tokens and add nothing to code queries
+public/
+# Describes the old HTML/CSS/JS site
+README.md

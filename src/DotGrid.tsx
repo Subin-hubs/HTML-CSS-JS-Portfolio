@@ -40,7 +40,7 @@ export default function DotGrid({ dark, route }: { dark: boolean; route: string 
     let pointer: Point | null = null, glow: Point | null = null, pastGlow: Point | null = null, glowLevel = 0
     let ripples: Ripple[] = []
     let bands: Band[] = []
-    let heroRect: DOMRect | undefined, titleRect: DOMRect | undefined, titleWeight = 0
+    let heroRect: DOMRect | undefined, titleRect: DOMRect | undefined, titleWeight = 0, maskWeight = 1
     let field: (Point & { radius: number; strength: number }) | null = null
     const dots = new Map<number, Dot>()
     const request = () => {
@@ -75,6 +75,8 @@ export default function DotGrid({ dark, route }: { dark: boolean; route: string 
       heroRect = hero?.getBoundingClientRect()
       titleRect = headline?.getBoundingClientRect()
       titleWeight = Number(hero?.style.getPropertyValue('--hero-chrome') || 1)
+      // The preloader starts on an even grid, then eases the hero's vignette in.
+      maskWeight = Number(hero?.style.getPropertyValue('--intro-mask') || 1)
       const strength = motion.matches ? Number(hero?.style.getPropertyValue('--grid-pull') || 0) : 0
       const device = strength ? laptop?.getBoundingClientRect() : undefined
       field = device && heroRect && heroRect.bottom > 0
@@ -89,7 +91,8 @@ export default function DotGrid({ dark, route }: { dark: boolean; route: string 
       darkSections.forEach(section => addBand(section, sectionPaper, 'section'))
     }
 
-    function mask(x: number, y: number) {
+    const mask = (x: number, y: number) => 1 - (1 - heroMask(x, y)) * maskWeight
+    function heroMask(x: number, y: number) {
       if (!heroRect || y < heroRect.top - 60 || y > heroRect.bottom + 60) return 1
       const edgeY = Math.min(y - heroRect.top, heroRect.bottom - y)
       const edgeFade = .64 * (1 - smooth(Math.abs(edgeY) / (edgeY < 0 ? 60 : 100)))
