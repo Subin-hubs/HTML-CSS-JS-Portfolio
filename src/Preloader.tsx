@@ -22,6 +22,8 @@ const MAX_STEP = 100
 // The staggered reveal in index.css outlives the glide; keep its rules until it ends.
 const REVEAL = 1400
 const LID_DEPTH = 460 / 666
+// Wall-clock length of the whole sequence on phones.
+const PHONE_TOTAL = 3000
 const FONTS = ['400 1em "Bricolage Grotesque"', '600 1em "Bricolage Grotesque"', '700 1em "Bricolage Grotesque"', '400 1em Caveat']
 const IMAGES = ['laptop-base.webp', 'desk-phone.webp']
 // Pen strokes in writing order, with the share of the drawing time each one takes.
@@ -91,6 +93,9 @@ export default function Preloader({ laptop: ownLaptop, onDone }: { laptop?: Reac
     let ready = 0
     // Off Home the layer slides away with the laptop on it, so wait for the screen to come on first.
     const leaveAt = own ? LIT : LEAVE
+    const phone = matchMedia('(max-width: 767px)').matches
+    // Animation milliseconds per real millisecond.
+    const pace = phone ? (leaveAt + (own ? GLIDE : REVEAL)) / PHONE_TOTAL : 1
     const strokes = Array.from(signature.current.querySelectorAll('path'))
 
     const settled = () => { ready += 1 }
@@ -104,7 +109,7 @@ export default function Preloader({ laptop: ownLaptop, onDone }: { laptop?: Reac
     const release = () => {
       root.style.overflow = ''
       root.style.scrollbarGutter = ''
-      root.style.removeProperty('--intro-pace')
+      if (!phone) root.style.removeProperty('--intro-pace')
       if (stage) {
         history.scrollRestoration = 'auto'
         stage.style.overflow = ''
@@ -128,7 +133,7 @@ export default function Preloader({ laptop: ownLaptop, onDone }: { laptop?: Reac
       if (!started) {
         if (!quiet && !skipped && now - first < PATIENCE) { raf = requestAnimationFrame(paint); return }
         started = true
-      } else t += Math.min(dt, MAX_STEP)
+      } else t += Math.min(dt, MAX_STEP) * pace
 
       const loaded = ready === FONTS.length + IMAGES.length || now - first >= MAX_WAIT
       // Slow assets hold the open laptop in the center.
@@ -136,7 +141,8 @@ export default function Preloader({ laptop: ownLaptop, onDone }: { laptop?: Reac
         glideFrom = t
         hurried = skipped
         glideStart = t
-        if (hurried) { glideTime = SKIP_GLIDE; root.style.setProperty('--intro-pace', '.5') }
+        if (hurried) glideTime = SKIP_GLIDE
+        if (hurried || phone) root.style.setProperty('--intro-pace', String((hurried ? .5 : 1) / pace))
         if (stage) root.dataset.intro = 'reveal'
       }
       const gliding = glideFrom >= 0
@@ -168,7 +174,7 @@ export default function Preloader({ laptop: ownLaptop, onDone }: { laptop?: Reac
         const rise = ease(span(at, RISE, RISEN))
         const close = 1 - ease(span(at, OPEN, OPENED))
         const box = frame!.getBoundingClientRect()
-        const scale = Math.min(innerWidth * .7, innerHeight * .72, 560) / box.width
+        const scale = Math.min(innerWidth * (phone ? .75 : .7), innerHeight * .72, 560) / box.width
         const angle = -68 - 112 * close
         const radians = angle * Math.PI / 180
         const lidTop = Math.min(0, -box.width * LID_DEPTH * Math.cos(radians) / (1 + LID_DEPTH * Math.sin(radians) / 3.4))
@@ -197,7 +203,7 @@ export default function Preloader({ laptop: ownLaptop, onDone }: { laptop?: Reac
       if (glide < 1) { raf = requestAnimationFrame(paint); return }
       release()
       if (!stage) { done.current(); return }
-      timer = window.setTimeout(() => { delete root.dataset.intro; done.current() }, REVEAL - glideTime)
+      timer = window.setTimeout(() => { delete root.dataset.intro; root.style.removeProperty('--intro-pace'); done.current() }, (REVEAL - glideTime) / pace)
     }
 
     root.style.overflow = 'hidden'
@@ -224,18 +230,19 @@ export default function Preloader({ laptop: ownLaptop, onDone }: { laptop?: Reac
       overlay.removeEventListener('click', skip)
       delete root.dataset.intro
       release()
+      root.style.removeProperty('--intro-pace')
     }
   }, [])
 
   return <div ref={layer} aria-hidden="true" className="fixed inset-0 z-[60] grid touch-none place-items-center text-[#111111]">
     {/* On its own compositor layer, so the moving laptop never repaints the dots. */}
     {ownLaptop && <div className="absolute inset-0 will-change-transform bg-[#ececea] bg-[radial-gradient(circle,rgb(17_17_17/.18)_.75px,transparent_1.25px)] bg-size-[28px_28px]" />}
-    {ownLaptop && <div className="absolute top-1/2 left-1/2 aspect-square w-[min(70vw,72vh,560px)] -translate-1/2">{ownLaptop}</div>}
-    <svg ref={signature} viewBox="0 0 312 144" className="relative w-[min(62vw,340px)] overflow-visible" fill="none" stroke="#ff5a1f" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
+    {ownLaptop && <div className="absolute top-1/2 left-1/2 aspect-square w-[min(70vw,72vh,560px)] max-md:w-[min(75vw,72vh)] -translate-1/2">{ownLaptop}</div>}
+    <svg ref={signature} viewBox="0 0 312 144" className="relative w-[min(62vw,340px)] overflow-visible max-md:w-[60vw]" fill="none" stroke="#ff5a1f" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
       {STROKES.map(({ d }) => <path key={d} d={d} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1} visibility="hidden" />)}
     </svg>
     <div ref={edges} className="absolute inset-0 opacity-0">
-      <span ref={counter} className="site-label absolute right-5 bottom-5 leading-none tabular-nums sm:right-10 sm:bottom-8 xl:right-14">000</span>
+      <span ref={counter} className="site-label absolute right-5 bottom-5 leading-none tabular-nums md:right-8 md:bottom-8 lg:right-10 xl:right-14">000</span>
       <div ref={line} className="absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-[#111111]" />
     </div>
   </div>

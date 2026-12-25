@@ -24,7 +24,7 @@ export default function DotGrid({ dark, route }: { dark: boolean; route: string 
     const cache = backing.getContext('2d')
     if (!canvas || !ctx || !cache) return
 
-    const motion = matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)')
+    const motion = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)')
     const hero = document.getElementById('scene-01')
     const headline = hero?.querySelector('h1')
     const laptop = hero?.querySelector('[data-layer="Laptop"]')

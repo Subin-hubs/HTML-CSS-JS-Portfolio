@@ -4,23 +4,26 @@ import DotGrid from './DotGrid'
 import Preloader from './Preloader'
 // Word preloader: import Preloader from './WordPreloader'
 import TechMarquee from './TechMarquee'
+import { responsiveImage } from './data/images'
 import { certificates as realCerts, education as realEducation, emailjsConfig, featuredProject, profile, projects as realProjects } from './data/portfolio'
 
 const pages = ['Home', 'Work', 'About', 'Blog', 'Contact']
 const url = (name: string) => name === 'Home' ? '/' : `/${name.toLowerCase()}`
-const shell = 'mx-auto w-full max-w-[1600px] px-5 sm:px-10 xl:px-14'
+const shell = 'mx-auto w-full max-w-[1600px] px-5 md:px-8 lg:px-10 xl:px-14'
 const label = 'site-label'
 const activeChip = 'border-accent'
-// Each adjacent section contributes half of the 80px / 120px gap.
-const sectionSpace = 'py-10 lg:py-[60px]'
-const sectionEnd = 'pb-10 lg:pb-[60px]'
+// Each adjacent section contributes half of the 72px / 96px / 120px gap.
+const sectionSpace = 'py-9 md:py-12 lg:py-[60px]'
+const sectionEnd = 'pb-9 md:pb-12 lg:pb-[60px]'
 const section = `border-t border-line ${sectionSpace}`
 const card = 'rounded-xl border border-line bg-card shadow-[0_4px_20px_#00000008]'
 const lift = 'motion-safe:transition-transform motion-safe:hover:-translate-y-1'
 const email = 'subintamang008@gmail.com'
 const socials = [['GitHub @Subin-hubs', profile.github], ['LinkedIn', profile.linkedin]]
-const asset = (path: string) => `${import.meta.env.BASE_URL}${path.replace(/^\//, '')}`
-const projects = [
+// Dribbble shows up here once its URL is filled in.
+const menuSocials = [['GitHub', profile.github], ['LinkedIn', profile.linkedin], ['Dribbble', profile.dribbble]].filter(([, href]) => href)
+type Project = { name: string; slug: string; type: string; note: string; subtitle: string; summary: string; status: string; year?: string }
+const projects: Project[] = [
   { name: 'Afforda', slug: 'afforda', type: 'Apps', note: 'Finance app · Live on Google Play', subtitle: 'your price, in hours of work', summary: 'A personal finance app that translates prices into hours of work, giving everyday purchases a more meaningful frame of reference.', status: 'Play Store launch' },
   { name: 'AGROVA', slug: 'agrova', type: 'Apps', note: 'AI crop disease detection · Hackathon', subtitle: 'a closer look at crop health', summary: 'A hackathon concept that helps growers make sense of crop symptoms through a camera-first experience.', status: 'Hackathon prototype' },
   { name: 'Wearli', slug: 'wearli', type: 'UI/UX', note: 'AI wardrobe · Product concept', subtitle: 'get more from what you own', summary: 'A wardrobe concept designed to make choosing an outfit easier, starting with the clothes you already own.', status: 'Design concept' },
@@ -33,7 +36,6 @@ const projects = [
 projects.splice(5, 0, { name: 'Portfolio Website', slug: 'portfolio', type: 'Websites', note: 'Personal site · React + TypeScript', subtitle: 'the site you are on', summary: 'My personal portfolio, rebuilt from plain HTML, CSS and JavaScript into React, TypeScript and Tailwind.', status: 'Live' })
 const realBySlug: Record<string, typeof featuredProject> = { afforda: featuredProject, agrova: realProjects[0], wearli: realProjects[1], aether: realProjects[2], 'aadan-pradan': realProjects[3], betzy: realProjects[4], 'facebook-clone': realProjects[5], portfolio: realProjects[6] }
 const realOf = (p: { slug: string }) => realBySlug[p.slug] as typeof featuredProject | undefined
-type Project = typeof projects[number]
 const casePath = (p: Project) => `/work/${p.slug}`
 const featured = [projects[0], projects[1], projects[2], projects[4]]
 const services = [
@@ -42,6 +44,16 @@ const services = [
   { short: 'UI/UX', title: 'UI/UX Design', desc: 'Research and design that make complicated ideas easier to use.', deliver: 'Research, wireframes, a clickable prototype and a reusable design system.', tools: 'Figma · Prototyping', time: '2–5 weeks' },
 ]
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n))
+const compactScreen = matchMedia('(max-width: 1023px)')
+// Little memory, few cores or data saver: phones and tablets skip the hero's pinned scene.
+const lowEnd = (() => {
+  const device = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } }
+  return (device.deviceMemory ?? 8) <= 2 || (device.hardwareConcurrency || 8) <= 2 || Boolean(device.connection?.saveData)
+})()
+const syncLite = () => { document.documentElement.toggleAttribute('data-lite', lowEnd && compactScreen.matches) }
+syncLite()
+compactScreen.addEventListener('change', syncLite)
+const pinAllowed = () => !matchMedia('(prefers-reduced-motion: reduce)').matches && !document.documentElement.hasAttribute('data-lite')
 const wideMotion = '(min-width: 1024px) and (prefers-reduced-motion: no-preference)'
 let stopScroll: (() => void) | undefined
 function scrollToY(top: number) {
@@ -82,7 +94,7 @@ function Link({ to, children, className = '', current, title, magnetic = false, 
     go(to)
   }
   function magnet(e: PointerEvent<HTMLAnchorElement>) {
-    if (!magnetic || e.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!magnetic || e.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce), (hover: none)').matches) return
     const b = e.currentTarget.getBoundingClientRect()
     e.currentTarget.style.translate = `${(e.clientX - b.left - b.width / 2) * .14}px ${(e.clientY - b.top - b.height / 2) * .23}px`
   }
@@ -107,68 +119,102 @@ function MarginNote({ children, className = '', pointing = 'left', angle = -2 }:
 }
 function WorkspacePhoto({ className = '', devices = false, browser = false, phone = false, decorative = false }: { className?: string; devices?: boolean; browser?: boolean; phone?: boolean; decorative?: boolean }) {
   const [failed, setFailed] = useState(false)
-  return failed ? <span className={`${className} card-title grid place-items-center bg-card`} role="img" aria-hidden={decorative} aria-label="Workspace image unavailable">Workspace</span> : <img src={`${import.meta.env.BASE_URL}${phone ? 'workspace-phone' : browser ? 'workspace-browser' : devices ? 'workspace-devices' : 'workspace'}.webp`} alt={decorative ? '' : phone ? 'Black-and-white photo of a phone showing Afforda on a desk' : browser ? 'Monochrome workspace with a website open in a laptop browser' : devices ? 'An overhead view of a laptop beside a phone showing Afforda' : 'Paper wireframes, a pencil and coffee on a desk'} loading="lazy" onError={() => setFailed(true)} className={`${className} grayscale`} />
+  return failed ? <span className={`${className} card-title grid place-items-center bg-card`} role="img" aria-hidden={decorative} aria-label="Workspace image unavailable">Workspace</span> : <img {...responsiveImage(`/${phone ? 'workspace-phone' : browser ? 'workspace-browser' : devices ? 'workspace-devices' : 'workspace'}.webp`)} alt={decorative ? '' : phone ? 'Black-and-white photo of a phone showing Afforda on a desk' : browser ? 'Monochrome workspace with a website open in a laptop browser' : devices ? 'An overhead view of a laptop beside a phone showing Afforda' : 'Paper wireframes, a pencil and coffee on a desk'} loading="lazy" onError={() => setFailed(true)} className={`${className} grayscale`} />
 }
+function Burger({ open }: { open: boolean }) {
+  const bar = 'absolute left-0 h-0.5 w-full bg-current transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)]'
+  return <span aria-hidden="true" className="relative block h-2.5 w-6"><span className={`${bar} top-0 ${open ? 'translate-y-1 rotate-45' : ''}`} /><span className={`${bar} bottom-0 ${open ? '-translate-y-1 -rotate-45' : ''}`} /></span>
+}
+// Shorter than the page transition's cover, so the menu is gone before the next page takes focus.
+const MENU_FADE = 200
 function Navbar({ active, time, dark, toggle, darkScene }: { active: string; time: string; dark: boolean; toggle: () => void; darkScene: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [compact, setCompact] = useState(false)
   const [hidden, setHidden] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const closing = useRef(0)
+  function openMenu() {
+    if (!dialog.current || dialog.current.open) return
+    dialog.current.showModal()
+    document.documentElement.style.overflow = 'hidden'
+    // Settle the closed state first, so the menu fades in from it.
+    void dialog.current.offsetWidth
+    setMenuOpen(true)
+  }
+  function closeMenu() {
+    setMenuOpen(false)
+    clearTimeout(closing.current)
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) dialog.current?.close()
+    else closing.current = window.setTimeout(() => dialog.current?.close(), MENU_FADE)
+  }
+  function menuClosed() { clearTimeout(closing.current); setMenuOpen(false); document.documentElement.style.overflow = '' }
   useEffect(() => { dialog.current?.close(); setHidden(false) }, [active])
+  useEffect(() => {
+    const leave = () => { if (!compactScreen.matches) dialog.current?.close() }
+    compactScreen.addEventListener('change', leave)
+    return () => { compactScreen.removeEventListener('change', leave); clearTimeout(closing.current) }
+  }, [])
   useEffect(() => {
     let previous = Math.max(0, scrollY)
     const update = () => {
       const current = Math.max(0, scrollY)
       setCompact(current > 48)
-      if (active !== 'Home' || current < 96 || dialog.current?.open) setHidden(false)
+      if ((active !== 'Home' && !compactScreen.matches) || current < 96 || dialog.current?.open) setHidden(false)
       else if (Math.abs(current - previous) > 3) setHidden(current > previous)
       previous = current
     }
     update(); window.addEventListener('scroll', update, { passive: true })
     return () => window.removeEventListener('scroll', update)
   }, [active])
-  return <header data-theme={darkScene ? 'dark-section' : undefined} className={`intro-item sticky top-0 z-40 border-b border-line text-ink transition-[translate] duration-700 ease-[cubic-bezier(.22,1,.36,1)] ${hidden ? 'focus-within:translate-y-0 hover:translate-y-0 motion-safe:-translate-y-full' : ''} ${darkScene || !compact ? 'bg-paper' : 'bg-card'}`}>
-    <div className={`${shell} grid grid-cols-[1fr_auto] items-center gap-4 transition-[height] lg:grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] ${compact ? 'h-16' : 'h-20'}`}>
+  return <><header data-theme={darkScene ? 'dark-section' : undefined} className={`intro-item sticky top-0 z-40 border-b border-line text-ink transition-[translate] duration-700 ease-[cubic-bezier(.22,1,.36,1)] ${hidden ? 'max-lg:has-[:focus-visible]:translate-y-0 lg:focus-within:translate-y-0 hover:translate-y-0 motion-safe:-translate-y-full' : ''} ${darkScene || !compact ? 'bg-paper' : 'bg-card'}`}>
+    <div className={`${shell} grid grid-cols-[1fr_auto] items-center gap-4 lg:transition-[height] lg:grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] ${compact ? 'h-16' : 'h-16 lg:h-20'}`}>
       <div className="flex items-center gap-5 xl:gap-8"><Link to="/" className="inline-flex min-h-11 items-center text-[29px] font-semibold tracking-[-.09em]">Subin.</Link><span className={`${label} hidden whitespace-nowrap text-muted xl:inline`}>Kathmandu <span className="text-ink">{time}</span></span></div>
       <nav aria-label="Main navigation" className="relative isolate hidden grid-cols-5 items-center rounded-full border border-line bg-card p-1 lg:grid">
         {active && <span aria-hidden="true" className="absolute inset-y-1 left-1 -z-10 w-[calc((100%_-_8px)_/_5)] rounded-full bg-ink transition-transform duration-300" style={{ transform: `translateX(${pages.indexOf(active) * 100}%)` }} />}
         {pages.map(p => <Link key={p} to={url(p)} current={p === active} className={`site-label inline-flex min-h-11 items-center justify-center rounded-full px-4 transition ${p === active ? 'text-paper' : 'hover:bg-paper'}`}>{p}</Link>)}
       </nav>
       <div className="flex items-center justify-end gap-2 sm:gap-3">
-        <button type="button" onClick={toggle} aria-label={dark ? 'Use light mode' : 'Use dark mode'} className="body-copy grid size-11 shrink-0 place-items-center rounded-full border border-line transition hover:bg-card" aria-pressed={dark}>{dark ? '☀' : '◐'}</button>
+        <button type="button" onClick={toggle} aria-label={dark ? 'Use light mode' : 'Use dark mode'} className="body-copy grid size-11 shrink-0 place-items-center rounded-full border border-line transition hover:bg-card max-lg:hidden" aria-pressed={dark}>{dark ? '☀' : '◐'}</button>
         <div className="hidden items-center gap-3 whitespace-nowrap lg:flex">
           <Button to="/contact" magnetic>Let’s talk</Button>
         </div>
-        <button className="site-label flex min-h-11 items-center gap-2 rounded-full border border-line px-4 lg:hidden" onClick={() => dialog.current?.showModal()}>Menu <span aria-hidden="true">☰</span></button>
+        <button type="button" className="-mr-2.5 grid size-11 place-items-center lg:hidden" aria-label="Open menu" aria-haspopup="dialog" aria-expanded={menuOpen} onClick={openMenu}><Burger open={false} /></button>
       </div>
     </div>
-    <dialog ref={dialog} className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-paper p-5 text-ink">
-    <div className="mb-10 flex items-center justify-between border-b border-line pb-4"><span className="text-2xl font-semibold">Subin.</span><button className={`${chip} border-line`} onClick={() => dialog.current?.close()} autoFocus>Close ×</button></div>
-      <nav aria-label="Mobile navigation" className="grid">{pages.map((p, i) => <div key={p} onClick={() => dialog.current?.close()}><Link to={url(p)} current={p === active} className={`site-label flex min-h-[82px] items-center gap-4 border-b border-line py-3 ${p === active ? 'underline underline-offset-4' : ''}`}><span>0{i + 1}</span>{p}</Link></div>)}</nav>
-      <p className={`${label} mt-8 text-muted`}>Kathmandu {time}</p>
-    </dialog>
   </header>
+    <dialog ref={dialog} aria-label="Menu" onClose={menuClosed} onCancel={e => { e.preventDefault(); closeMenu() }} className={`fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col overflow-y-auto overscroll-contain bg-paper text-ink transition-opacity duration-200 open:flex ${menuOpen ? 'opacity-100' : 'opacity-0'}`}>
+      <div className="shrink-0 border-b border-line"><div className={`${shell} flex h-16 items-center justify-between`}><span className="text-[29px] font-semibold tracking-[-.09em]">Subin.</span><button type="button" className="-mr-2.5 grid size-11 place-items-center" aria-label="Close menu" onClick={closeMenu} autoFocus><Burger open={menuOpen} /></button></div></div>
+      <nav aria-label="Mobile navigation" className={`${shell} grid gap-3 py-7 [@media(max-height:700px)]:py-1.5`}>{pages.map((p, i) => <div key={p} className="overflow-hidden" onClick={closeMenu}><div className={menuOpen ? 'motion-safe:animate-mask-rise' : ''} style={{ animationDelay: `${60 + i * 70}ms` }}><Link to={url(p)} current={p === active} className="display-type flex min-h-[52px] w-full items-center gap-3 text-[48px] focus-visible:-outline-offset-2">{p}{p === active && <span aria-hidden="true" className="size-2.5 rounded-full bg-accent" />}</Link></div></div>)}</nav>
+      <div className={`${shell} mt-auto grid gap-3 pb-[max(20px,env(safe-area-inset-bottom))]`}>
+        <div className="flex items-center justify-between gap-3 border-t border-line pt-3"><button type="button" onClick={toggle} aria-pressed={dark} className={`${chip} border-line`}><span aria-hidden="true" className="text-base leading-none">{dark ? '☀' : '◐'}</span>{dark ? 'Light mode' : 'Dark mode'}</button><p className={`${label} text-muted`}>Kathmandu {time}</p></div>
+        <a href={`mailto:${email}`} className="body-copy flex min-h-11 items-center break-all underline decoration-line underline-offset-4">{email}</a>
+        <div className="flex flex-wrap gap-x-6 gap-y-3">{menuSocials.map(([name, href]) => <a key={name} href={href} target="_blank" rel="noreferrer" className="body-copy inline-flex min-h-11 items-center gap-2">{name} {arrow}</a>)}</div>
+        <div onClick={closeMenu}><Link to="/contact" className={`${primary} min-h-[52px] w-full`}>Let’s talk {arrow}</Link></div>
+      </div>
+    </dialog>
+  </>
 }
 function Footer({ closing = false }: { closing?: boolean }) {
   const { ref, seen } = useInView<HTMLDivElement>()
   const footerLink = 'body-copy inline-flex min-h-11 items-center underline-offset-4 transition-colors hover:underline hover:decoration-accent'
   return <footer className="overflow-hidden border-t border-line">
-    <div className={`${shell} grid gap-7 py-8 sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1.15fr_auto]`}>
-      <div className="min-w-0"><p className={`${label} inline-block bg-paper text-label-ink`}>Kathmandu, Nepal</p><div><a className={`${footerLink} [overflow-wrap:anywhere] underline decoration-line underline-offset-4`} href={`mailto:${email}`}>{email}</a></div></div>
-      <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-4">{pages.map(p => <Link key={p} to={url(p)} className="site-label inline-flex min-h-11 items-center underline-offset-4 hover:underline hover:decoration-accent">{p}</Link>)}</nav>
-      <div className="flex flex-wrap gap-x-4">{socials.map(([name, href]) => <a key={name} className={footerLink} href={href}>{name} ↗</a>)}</div>
-      <div><button className={`${footerLink} underline decoration-line underline-offset-4`} onClick={() => scrollToY(0)}>Back to top ↑</button><p className={`${label} w-fit bg-paper text-label-ink`}>© 2026</p></div>
+    <div className={`${shell} grid grid-cols-2 gap-7 py-8 lg:grid-cols-[1.2fr_1fr_1.15fr_auto]`}>
+      <div className="min-w-0 max-lg:col-span-2"><p className={`${label} inline-block bg-paper text-label-ink`}>Kathmandu, Nepal</p><div><a className={`${footerLink} [overflow-wrap:anywhere] underline decoration-line underline-offset-4`} href={`mailto:${email}`}>{email}</a></div></div>
+      <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-4 max-lg:flex-col max-lg:items-start max-lg:gap-3">{pages.map(p => <Link key={p} to={url(p)} className="site-label inline-flex min-h-11 items-center underline-offset-4 hover:underline hover:decoration-accent max-lg:min-w-11">{p}</Link>)}</nav>
+      <div className="flex flex-wrap gap-x-4 max-lg:flex-col max-lg:items-start max-lg:gap-3">{socials.map(([name, href]) => <a key={name} className={footerLink} href={href}><span className="max-md:hidden">{name} ↗</span><span className="md:hidden">{name.split(' @')[0]} ↗</span></a>)}</div>
+      <div className="max-lg:col-span-2 max-lg:flex max-lg:items-center max-lg:justify-between"><button className={`${footerLink} underline decoration-line underline-offset-4`} onClick={() => scrollToY(0)}>Back to top ↑</button><p className={`${label} w-fit bg-paper text-label-ink`}>© 2026</p></div>
     </div>
-    <div ref={ref} aria-hidden="true" className={`${shell} overflow-hidden`}><p className={`display-type translate-y-[17%] whitespace-nowrap text-[14vw] text-ink/[.08] min-[1600px]:text-[220px] ${closing && seen ? 'motion-safe:animate-mask-rise' : ''}`}>Subin Tamang</p></div>
+    <div ref={ref} aria-hidden="true" className="mx-auto w-full max-w-[1600px] overflow-hidden lg:px-10 xl:px-14"><p className={`display-type translate-y-[17%] whitespace-nowrap max-lg:text-center max-lg:text-[18vw] max-lg:tracking-[-.065em] text-[14vw] text-ink/[.08] min-[1600px]:text-[220px] ${closing && seen ? 'motion-safe:animate-mask-rise' : ''}`}>Subin Tamang</p></div>
   </footer>
 }
 function Banner({ name, to, project }: { name: string; to: string; project?: boolean }) {
-  return <Link to={to} className="group block border-t border-line text-ink"><div className={`${shell} ${sectionSpace} flex flex-wrap items-center justify-between gap-3`}><span className={`${label} text-muted`}>{project ? 'Next project' : 'Next'} →</span><span className={project ? 'card-title' : 'section-title'}>{name}</span><span aria-hidden="true" className="grid size-12 place-items-center rounded-full border border-line text-xl group-hover:border-accent group-hover:bg-accent group-hover:text-on-accent md:size-16">↗</span></div></Link>
+  return <Link to={to} className={`group block border-t border-line text-ink ${project ? 'max-lg:mb-3' : ''}`}><div className={`${shell} ${sectionSpace} flex flex-wrap items-center justify-between gap-3`}><span className={`${label} text-muted`}>{project ? 'Next project' : 'Next'} →</span><span className={project ? 'card-title' : 'section-title'}>{name}</span><span aria-hidden="true" className="grid size-12 place-items-center rounded-full border border-line text-xl group-hover:border-accent group-hover:bg-accent group-hover:text-on-accent lg:size-16">↗</span></div></Link>
 }
 function PageHeader({ title, children }: { title: ReactNode; children: ReactNode }) {
   return <header className={`${shell} ${sectionEnd} pt-12 md:pt-16`}>
-    <div className="grid items-end gap-5 md:grid-cols-12 md:gap-8">
-      <h1 className="section-title md:col-span-9">{title}</h1>
-      <p className="max-w-xs text-muted md:col-span-3 md:pb-1">{children}</p>
+    <div className="grid items-end gap-5 lg:grid-cols-12 lg:gap-8">
+      <h1 className="section-title lg:col-span-9">{title}</h1>
+      <p className="max-w-xs text-muted max-lg:max-w-lg lg:col-span-3 lg:pb-1">{children}</p>
     </div>
   </header>
 }
@@ -224,13 +270,13 @@ function HeroLaptop() {
 function HeroPhone() {
   const [missing, setMissing] = useState(false)
   const [ready, setReady] = useState(false)
-  return <div data-layer="Phone" aria-hidden="true" className="intro-item [--intro-i:4] pointer-events-none absolute left-[108%] top-[42%] aspect-[178/361] w-[26.7%] rounded-[17%] bg-[#141414] shadow-[0_10px_17px_-4px_#0007] [translate:0_var(--phone-y,0px)] opacity-[var(--phone-opacity,1)]">
+  return <div data-layer="Phone" aria-hidden="true" className="intro-item [--intro-i:4] pointer-events-none absolute aspect-[178/361] max-lg:right-[-11%] max-lg:bottom-[-4%] max-lg:w-[28%] lg:left-[108%] lg:top-[42%] lg:w-[26.7%] rounded-[17%] bg-[#141414] shadow-[0_10px_17px_-4px_#0007] [translate:0_var(--phone-y,0px)] opacity-[var(--phone-opacity,1)]">
     {missing ? <span className="site-label absolute inset-1 grid place-items-center rounded-[inherit] border border-white/30 text-center text-[var(--dark-ink)]">Afforda</span> :
       <img src={`${import.meta.env.BASE_URL}desk-phone.webp`} alt="" className={`block size-full grayscale transition-opacity duration-300 ${ready ? '' : 'opacity-0'}`} onLoad={() => setReady(true)} onError={() => setMissing(true)} />}
   </div>
 }
 function Hero({ children }: { children: ReactNode }) {
-  const [pinned, setPinned] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [pinned, setPinned] = useState(pinAllowed)
   const [engaged, setEngaged] = useState(false)
   const [workVisible, setWorkVisible] = useState(false)
   const track = useRef<HTMLDivElement>(null)
@@ -244,7 +290,8 @@ function Hero({ children }: { children: ReactNode }) {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     const render = () => {
       if (!track.current || !pinnedShell.current || !stage.current || !frame.current || !runway.current) return
-      const animated = !reduced.matches
+      const animated = pinAllowed()
+      const compact = compactScreen.matches
       const outer = stage.current.getBoundingClientRect()
       const device = frame.current.getBoundingClientRect()
       const fixedBar = document.getElementById('mobile-contact-bar')?.offsetHeight ?? 0
@@ -286,7 +333,9 @@ function Hero({ children }: { children: ReactNode }) {
         '--lid-word-size': `${Math.max(22, width * .08)}px`,
         '--lid-signature': heroBeat(p, .80, .84),
         '--lid-sweep': `${-110 + 300 * glint}%`,
-        '--lid-glint': Math.sin(glint * Math.PI) * .55,
+        '--lid-glint': compact ? 0 : Math.sin(glint * Math.PI) * .55,
+        // Without the pinned scene, the laptop fades as it scrolls under the navbar.
+        '--laptop-fade': compact && !animated ? clamp01((device.bottom - 64) / (device.height * .9)) : 1,
         '--grid-pull': Math.sin(Math.PI * clamp01((p - .40) / .40)) ** 2,
         '--screen-dim': heroBeat(p, .40, .47),
         '--work-reveal': reveal,
@@ -306,7 +355,8 @@ function Hero({ children }: { children: ReactNode }) {
     if (pinnedShell.current) observer.observe(pinnedShell.current)
     if (frame.current) observer.observe(frame.current)
     reduced.addEventListener('change', render)
-    return () => { mediaChange.current = () => {}; observer.disconnect(); reduced.removeEventListener('change', render) }
+    compactScreen.addEventListener('change', render)
+    return () => { mediaChange.current = () => {}; observer.disconnect(); reduced.removeEventListener('change', render); compactScreen.removeEventListener('change', render) }
   }, [])
   function scrollToWork() {
     const target = document.getElementById('selected-projects')
@@ -318,19 +368,20 @@ function Hero({ children }: { children: ReactNode }) {
   }
   return <div className={`relative isolate ${sectionEnd}`}>
     <div id="hero-track" ref={track} className="relative">
-    <div ref={pinnedShell} className="relative motion-safe:sticky motion-safe:top-[var(--hero-pin-top,0px)]">
+    <div ref={pinnedShell} className="relative pin:sticky pin:top-[var(--hero-pin-top,0px)]">
     <section id="scene-01" ref={stage} tabIndex={-1} aria-label="Introduction" className="relative isolate overflow-hidden">
-      <div className={`${shell} grid min-h-[calc(100svh-243px)] grid-rows-[auto_auto_auto_minmax(120px,1fr)] gap-y-3 pt-4 pb-8 md:min-h-[calc(100svh-291px)] max-lg:[@media(max-height:670px)]:grid-rows-[auto_auto_auto_minmax(104px,1fr)] max-lg:[@media(max-height:670px)]:gap-y-2 max-lg:[@media(max-height:670px)]:pt-2 lg:min-h-[calc(100svh-221px)] lg:grid-cols-[minmax(190px,1fr)_minmax(0,2fr)_minmax(152px,1fr)] lg:grid-rows-[auto_minmax(150px,1fr)] lg:gap-x-5 lg:pt-7 lg:pb-12`}>
+      <div className={`${shell} grid gap-y-3 pt-4 pb-8 max-lg:min-h-[100svh] max-lg:grid-cols-[minmax(0,1fr)] max-lg:content-start max-lg:gap-y-4 md:max-lg:pt-8 lg:min-h-[calc(100svh-221px)] lg:grid-cols-[minmax(190px,1fr)_minmax(0,2fr)_minmax(152px,1fr)] lg:grid-rows-[auto_minmax(150px,1fr)] lg:gap-x-5 lg:pt-7 lg:pb-12`}>
         <h1 className="hero-title relative z-0 min-w-0 translate-y-[var(--hero-lift,0px)] text-ink opacity-[var(--hero-chrome,1)] lg:col-span-3">
           <span className="intro-line block"><span className="block">Apps &amp; websites,{' '}</span></span>
-          <span className="intro-line intro-land mt-2 block [--intro-i:1]"><span className="block">made with care.</span></span>
+          <span className="intro-line intro-land block lg:mt-2 [--intro-i:1]"><span className="block">made with care.</span></span>
         </h1>
-        <div inert={engaged} className="relative z-20 grid translate-y-[var(--hero-lift,0px)] gap-2 opacity-[var(--hero-chrome,1)] lg:col-start-1 lg:row-start-2 lg:mb-5 lg:self-center lg:gap-4">
+        <div inert={engaged} className="relative z-20 grid translate-y-[var(--hero-lift,0px)] gap-4 opacity-[var(--hero-chrome,1)] lg:col-start-1 lg:row-start-2 lg:mb-5 lg:self-center">
           <p className="intro-item max-w-xs text-muted [--intro-i:2]">Flutter developer, web developer &amp; UI/UX designer — Kathmandu.</p>
-          <div className="intro-item flex flex-wrap items-center gap-x-4 gap-y-2 [--intro-i:3] max-[360px]:gap-x-1 max-[360px]:[&>a]:gap-2 max-[360px]:[&>a]:px-3"><Button to="/contact">Start a project</Button><button type="button" onClick={scrollToWork} className={secondary}>See the work <span aria-hidden="true">↓</span></button></div>
+          <div className="intro-item flex flex-wrap items-center gap-x-4 gap-y-2 [--intro-i:3] max-md:grid max-md:gap-3 max-md:[&>a]:min-h-[52px]"><Button to="/contact">Start a project</Button><button type="button" onClick={scrollToWork} className={`${secondary} max-lg:justify-center`}>See the work <span aria-hidden="true">↓</span></button></div>
         </div>
-        <div className="relative isolate order-last flex items-end justify-center [container-type:size] lg:order-none lg:col-start-2 lg:row-start-2">
-          <div ref={frame} className="intro-laptop relative aspect-square w-[min(69%,100cqh,420px)] -translate-x-[12%] lg:w-[min(74%,100cqh,570px)]">
+        <div className="relative isolate flex items-end justify-center max-lg:mt-[19px] lg:[container-type:size] lg:col-start-2 lg:row-start-2">
+          {/* The open lid projects 1.23 times as wide as the base, so a 73vw base fills 90% of a phone. */}
+          <div ref={frame} className="intro-laptop relative aspect-square w-[73vw] shrink-0 opacity-[var(--laptop-fade,1)] md:max-lg:w-[min(64vw,560px,max(260px,80svh))] lg:w-[min(74%,100cqh,570px)] lg:shrink lg:-translate-x-[12%]">
             <HeroLaptop />
             <HeroPhone />
             <div inert={engaged} className="absolute inset-0">
@@ -338,21 +389,21 @@ function Hero({ children }: { children: ReactNode }) {
             </div>
           </div>
         </div>
-        <div inert={engaged} className="relative z-20 flex translate-y-[var(--hero-lift,0px)] flex-col gap-2 opacity-[var(--hero-chrome,1)] lg:col-start-3 lg:row-start-2 lg:w-[152px] lg:self-center lg:justify-self-end">
-          <ul aria-label="Projects by skill" className="intro-item [--intro-i:4] flex flex-wrap gap-x-1 gap-y-1 lg:flex-col lg:items-start">
-            {heroSkills.map(([skill, project], i) => <li key={skill}><Link to={casePath(project)} className={`${label} inline-flex min-h-11 items-center rounded-full border bg-white px-2 text-on-accent transition hover:border-[#909090] lg:px-3 ${i === 0 ? 'border-accent' : 'border-[#d9d9d6]'}`}>{skill}</Link></li>)}
+        <div inert={engaged} className="relative z-20 flex min-w-0 translate-y-[var(--hero-lift,0px)] flex-col gap-2 opacity-[var(--hero-chrome,1)] max-lg:mt-2 max-lg:gap-3 lg:col-start-3 lg:row-start-2 lg:w-[152px] lg:self-center lg:justify-self-end">
+          <ul aria-label="Projects by skill" className="intro-item [--intro-i:4] flex max-lg:gap-3 max-lg:overflow-x-auto max-lg:[scrollbar-width:none] max-md:-mx-5 max-md:px-5 md:max-lg:justify-center lg:flex-col lg:flex-wrap lg:items-start lg:gap-1">
+            {heroSkills.map(([skill, project], i) => <li key={skill}><Link to={casePath(project)} className={`${label} inline-flex min-h-11 items-center rounded-full border bg-white px-3 text-on-accent transition hover:border-[#909090] max-lg:whitespace-nowrap ${i === 0 ? 'border-accent' : 'border-[#d9d9d6]'}`}>{skill}</Link></li>)}
           </ul>
-          <MarginNote pointing="down" className="intro-item self-end [--intro-i:5] lg:hidden">my first app is live on Play Store!</MarginNote>
-          <MarginNote className="intro-item hidden [--intro-i:5] lg:inline-flex xl:-ml-16">my first app is live on Play Store!</MarginNote>
+          <MarginNote pointing="up" className="intro-item self-center [--intro-i:5] lg:hidden">my first app is live on Play Store!</MarginNote>
+          <MarginNote className="intro-item [--intro-i:5] max-lg:hidden xl:-ml-16">my first app is live on Play Store!</MarginNote>
         </div>
       </div>
     </section>
-      <div className="intro-item [--intro-i:6]"><TechMarquee note={<MarginNote pointing="down" angle={2}>still learning every day</MarginNote>} /></div>
-      <div inert={pinned && !workVisible} className="relative z-20 border-t border-line bg-paper motion-safe:absolute motion-safe:inset-x-0 motion-safe:bottom-[var(--hero-strip-height,0px)] motion-safe:translate-y-[var(--work-rise,90px)] motion-safe:opacity-[var(--work-reveal,0)]">
+      <div className="intro-item [--intro-i:6]"><TechMarquee note={<MarginNote pointing="down" angle={2} className="max-md:hidden">still learning every day</MarginNote>} /></div>
+      <div inert={pinned && !workVisible} className="relative z-20 border-t border-line bg-paper pin:absolute pin:inset-x-0 pin:bottom-[var(--hero-strip-height,0px)] pin:translate-y-[var(--work-rise,90px)] pin:opacity-[var(--work-reveal,0)]">
         <WorkHeading />
       </div>
     </div>
-    <div id="hero-runway" ref={runway} aria-hidden="true" className="hidden motion-safe:block motion-safe:h-[100svh] lg:motion-safe:h-[150svh]" />
+    <div id="hero-runway" ref={runway} aria-hidden="true" className="hidden pin:block pin:h-[100svh] lg:pin:h-[150svh]" />
     </div>
     {children}
   </div>
@@ -377,7 +428,7 @@ function ProjectPlate({ p, mode = 'cover', palette }: { p: Project; mode?: 'cove
   const i = projects.indexOf(p)
   const real = realOf(p)
   if (real?.image && mode !== 'wire') return <div className="relative grid aspect-[720/450] w-full place-items-center overflow-hidden" style={{ background: real.bg }}>
-    <img src={asset(real.image)} alt={`${p.name} screenshot`} loading="lazy" className={real.iconThumb ? 'size-2/5 rounded-[22%] object-contain shadow-2xl' : 'absolute inset-0 size-full object-cover'} />
+    <img {...responsiveImage(real.image)} alt={`${p.name} screenshot`} loading="lazy" className={real.iconThumb ? 'size-2/5 rounded-[22%] object-contain shadow-2xl' : 'absolute inset-0 size-full object-cover'} />
   </div>
   const [title, value, caption, name] = plates[i]
   const wire = mode === 'wire'
@@ -429,13 +480,14 @@ function ProjectPlate({ p, mode = 'cover', palette }: { p: Project; mode?: 'cove
 }
 const projectTags = [['Flutter', 'Riverpod', 'i18n'], ['Flutter', 'FastAPI', 'Gemini'], ['ML Kit', 'UI/UX'], ['AI assistant'], ['Responsive web'], ['React', 'TypeScript'], ['Real-time'], ['One-day build'], ['Real-time social']]
 function WorkRow({ p, i }: { p: Project; i: number }) {
-  return <Link to={casePath(p)} cursor="View" className="group relative grid min-h-24 grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-2 py-4 transition hover:border-accent hover:bg-card focus-visible:z-10 focus-visible:bg-card focus-visible:text-ink motion-safe:pointer-fine:cursor-none md:grid-cols-[3rem_minmax(0,1.2fr)_minmax(0,1fr)_4rem_minmax(0,1.1fr)_auto] md:px-4">
-    <span className={label}>{String(i + 1).padStart(2, '0')}</span>
-    <span><span className="card-title block">{p.name}</span><span className="mt-1 block md:hidden">{p.note}</span>{p.slug === 'aadan-pradan' && <MarginNote pointing="up" angle={-3} className="mt-2">built this in one day</MarginNote>}</span>
-    <span className="hidden md:block">{p.note}</span>
-    <span className={`${label} hidden md:block`} title="Project year not provided">—<span className="sr-only">Year not provided</span></span>
-    <span className="hidden flex-wrap gap-1.5 md:flex">{projectTags[projects.indexOf(p)].map(t => <Tag key={t}>{t}</Tag>)}</span>
-    <span aria-hidden="true" className="grid size-11 place-items-center rounded-full border border-current text-lg">↗</span>
+  return <Link to={casePath(p)} cursor="View" className="group relative border-line transition hover:border-accent hover:bg-card focus-visible:z-10 focus-visible:bg-card focus-visible:text-ink motion-safe:pointer-fine:cursor-none max-lg:flex max-lg:h-full max-lg:flex-col max-lg:gap-2 max-lg:rounded-[24px] max-lg:border max-lg:bg-card max-lg:p-2 max-lg:pb-5 max-lg:[&>*:not(:first-child)]:mx-3 lg:grid lg:min-h-24 lg:grid-cols-[3rem_minmax(0,1.2fr)_minmax(0,1fr)_4rem_minmax(0,1.1fr)_auto] lg:items-center lg:gap-3 lg:border-b lg:px-4 lg:py-4">
+    <span className="block aspect-[16/10] overflow-hidden rounded-2xl lg:hidden"><ProjectPlate p={p} /></span>
+    <span className={`${label} max-lg:mt-2`}>{String(i + 1).padStart(2, '0')}</span>
+    <span><span className="card-title block">{p.name}</span>{p.slug === 'aadan-pradan' && <MarginNote pointing="up" angle={-3} className="mt-2 max-md:hidden">built this in one day</MarginNote>}</span>
+    <span className="block">{p.note}</span>
+    {p.year ? <span className={`${label} block`}>{p.year}</span> : <span className={`${label} block max-lg:hidden`} title="Project year not provided">—<span className="sr-only">Year not provided</span></span>}
+    <span className="flex flex-wrap gap-1.5 max-lg:mt-1">{projectTags[projects.indexOf(p)].map(t => <Tag key={t}>{t}</Tag>)}</span>
+    <span aria-hidden="true" className="grid size-11 place-items-center rounded-full border border-current text-lg max-lg:hidden">↗</span>
   </Link>
 }
 function useInView<T extends HTMLElement>() {
@@ -480,9 +532,11 @@ function WorkHeading() {
 }
 function WorkPanel({ index, unavailable = false }: { index: number; unavailable?: boolean }) {
   const item = storyProjects[index]
-  return <article inert={unavailable} className="flex w-full shrink-0 snap-start items-center motion-reduce:border-t motion-reduce:border-line"><div className={`${shell} grid items-center gap-7 py-6 md:py-8 lg:grid-cols-[.85fr_1.15fr] lg:gap-12`}>
-    <div><p className={`${label} mb-4`}>{item.p.note}</p><h3 className="card-title">{item.p.name}</h3><dl className="mb-3 mt-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-t border-line pt-4"><dt className={label}>Role</dt><dd>{item.role}</dd><dt className={label}>Stack</dt><dd>{item.stack}</dd></dl>{realOf(item.p) && <a className={`${secondary} mb-3 mr-5`} href={realOf(item.p)!.demo ?? realOf(item.p)!.github} target="_blank" rel="noreferrer">{realOf(item.p)!.demo ? realOf(item.p)!.demoLabel ?? 'Live demo' : 'GitHub'} {arrow}</a>}<Button to={casePath(item.p)} quiet>View case study</Button></div>
-    <figure className="mx-auto w-full max-w-[760px] overflow-hidden rounded-lg border border-black/15 lg:motion-safe:max-w-[min(100%,88svh)]"><ProjectPlate p={item.p} mode={index === 0 ? 'feature' : 'final'} palette={item} /><figcaption className={`${label} bg-card px-4 py-2 text-muted`}>Fig. 0{index + 1} / {realOf(item.p)?.image ? 'Screenshot' : 'Illustrative interface'}</figcaption></figure>
+  return <article inert={unavailable} className="flex w-full shrink-0 snap-start items-center max-lg:relative max-lg:items-start [@media(hover:none)]:transition-[scale] [@media(hover:none)]:has-[a:active]:scale-[.98] motion-reduce:border-t motion-reduce:border-line"><div className={`${shell} grid items-center gap-7 py-6 md:py-8 lg:grid-cols-[.85fr_1.15fr] lg:gap-12`}>
+    {/* Below 1024px the case-study link stretches over the panel, so all of it can be tapped.
+        Scaling the link itself would shrink that area mid-tap, so the panel takes the pressed state. */}
+    <div className="max-lg:[&>a:last-child:active]:scale-none max-lg:[&>a:last-child]:after:absolute max-lg:[&>a:last-child]:after:inset-0"><p className={`${label} mb-4`}>{item.p.note}</p><h3 className="card-title">{item.p.name}</h3><dl className="mb-3 mt-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-t border-line pt-4"><dt className={label}>Role</dt><dd>{item.role}</dd><dt className={label}>Stack</dt><dd>{item.stack}</dd></dl>{realOf(item.p) && <a className={`${secondary} mb-3 mr-5 max-lg:relative max-lg:z-10`} href={realOf(item.p)!.demo ?? realOf(item.p)!.github} target="_blank" rel="noreferrer">{realOf(item.p)!.demo ? realOf(item.p)!.demoLabel ?? 'Live demo' : 'GitHub'} {arrow}</a>}<Button to={casePath(item.p)} quiet>View case study</Button></div>
+    <figure className="mx-auto w-full max-w-[760px] overflow-hidden rounded-lg border max-lg:order-first max-lg:rounded-2xl border-black/15 lg:motion-safe:max-w-[min(100%,88svh)]"><ProjectPlate p={item.p} mode={index === 0 ? 'feature' : 'final'} palette={item} /><figcaption className={`${label} bg-card px-4 py-2 text-muted`}>Fig. 0{index + 1} / {realOf(item.p)?.image ? 'Screenshot' : 'Illustrative interface'}</figcaption></figure>
   </div></article>
 }
 function WorkStory() {
@@ -517,7 +571,7 @@ function WorkStory() {
         onLostPointerCapture={() => { drag.current = null }}>
         {storyProjects.map((item, i) => <WorkPanel key={item.p.slug} index={i} unavailable={pinned && i !== active} />)}
       </div>
-      <div role="group" aria-label="Browse selected projects" className={`${shell} flex justify-end gap-2 pb-2 motion-reduce:hidden`}>
+      <div role="group" aria-label="Browse selected projects" className={`${shell} relative z-10 flex justify-end gap-3 pb-2 motion-reduce:hidden lg:gap-2`}>
         <button className={arrowButton} aria-label="Previous project panel" disabled={active === 0} onClick={() => choose(active - 1)}>←</button>
         <button className={arrowButton} aria-label="Next project panel" disabled={active === storyProjects.length - 1} onClick={() => choose(active + 1)}>→</button>
       </div>
@@ -565,7 +619,7 @@ function ServiceStory() {
               <ul aria-label={`${s.title} services`} className="flex flex-wrap gap-2">{serviceTags[i].map(tag => <li key={tag} className="site-label rounded-full border border-[#d9d9d6] px-3 py-1.5">{tag}</li>)}</ul>
             </div>
           </div>
-          <div className="order-1 aspect-[3/2] min-h-0 min-w-0 overflow-hidden bg-[#d9d9d6] lg:order-2 lg:aspect-auto">
+          <div className="order-1 aspect-[4/3] min-h-0 md:max-lg:aspect-[3/2] min-w-0 overflow-hidden bg-[#d9d9d6] lg:order-2 lg:aspect-auto">
             <WorkspacePhoto phone={i === 0} browser={i === 1} className="block size-full object-cover grayscale" />
           </div>
         </article>
@@ -576,6 +630,8 @@ const marqueeTools = [
   ['Flutter', 'Dart', 'Firebase', 'Riverpod', 'Bloc', 'React'],
   ['Figma', 'UI/UX', 'JavaScript', 'Python', 'Gemini AI', 'Azure'],
 ]
+// The activity graph scrolls sideways inside its card on phones.
+const graph = 'my-5 max-md:-mx-5 max-md:overflow-x-auto max-md:px-5 max-md:[scrollbar-width:none]'
 function SkillsMarquee({ paused, toggleMotion }: { paused: boolean; toggleMotion: () => void }) {
   const stage = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -589,14 +645,24 @@ function SkillsMarquee({ paused, toggleMotion }: { paused: boolean; toggleMotion
     window.addEventListener('scroll', speed, { passive: true })
     return () => { clearTimeout(timer); window.removeEventListener('scroll', speed) }
   }, [])
+  useEffect(() => {
+    const host = stage.current
+    if (!host) return
+    let inView = false
+    const sync = () => { if (inView && !document.hidden) host.style.removeProperty('--home-motion'); else host.style.setProperty('--home-motion', 'paused') }
+    const visibility = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; sync() })
+    visibility.observe(host)
+    document.addEventListener('visibilitychange', sync)
+    return () => { visibility.disconnect(); document.removeEventListener('visibilitychange', sync) }
+  }, [])
   const { ref, seen } = useInView<HTMLDivElement>()
   return <section id="scene-06" className={section}><div className={shell}><SectionHead title="Tools of the trade." action={<button className={`${chip} hidden border-line motion-safe:inline-flex`} aria-label="Pause home page motion" aria-pressed={paused} onClick={toggleMotion}>{paused ? 'Resume motion' : 'Pause motion'}</button>} /></div>
     <div ref={stage} className="overflow-hidden border-y border-line">
-      {marqueeTools.map((row, i) => <div key={i} className={`display-type flex w-max ${i === 0 ? 'motion-safe:animate-marquee' : 'font-normal motion-safe:animate-marquee-reverse'} text-[clamp(3.1rem,8vw,8.5rem)] motion-reduce:w-full`}>
+      {marqueeTools.map((row, i) => <div key={i} className={`display-type flex w-max motion-safe:[animation-play-state:var(--home-motion,running)]! ${i === 0 ? 'motion-safe:animate-marquee' : 'font-normal motion-safe:animate-marquee-reverse'} text-[clamp(3.1rem,8vw,8.5rem)] motion-reduce:w-full`}>
         {[0, 1].map(copy => <div key={copy} aria-hidden={copy !== 0} className={`flex gap-8 py-2 pr-8 motion-reduce:flex-wrap motion-reduce:px-5 ${copy ? 'motion-reduce:hidden' : ''}`}>{row.map(word => <span key={word} className="whitespace-nowrap">{word} <span aria-hidden="true">·</span></span>)}</div>)}
       </div>)}
     </div>
-    <div className={`${shell} mt-10`}><div ref={ref} className={`${card} mx-auto max-w-[690px] p-5 md:p-8`}><div className="flex flex-wrap items-center justify-between gap-2"><div><p className={`${label} text-muted`}>GitHub / Sample activity</p><h3 className="card-title mt-2">@Subin-hubs</h3></div><a href="https://github.com/Subin-hubs" className={secondary}>View GitHub {arrow}</a></div><div aria-hidden="true" className="my-5 grid grid-flow-col grid-rows-7 gap-1">{Array.from({ length: 154 }, (_, i) => { const n = (i * 19 + Math.floor(i / 7) * 9 + Math.floor(i / 13) * 7) % 11; return <span key={i} style={{ animationDelay: `${i * 8}ms` }} className={`aspect-square rounded-[2px] ${n > 8 ? 'bg-ink' : n > 5 ? 'bg-ink/45' : 'bg-line'} ${seen && n > 5 ? 'motion-safe:animate-square-in' : ''}`} /> })}</div><p>Illustrative graph. See GitHub for actual contributions.</p></div></div>
+    <div className={`${shell} mt-10`}><div ref={ref} className={`${card} mx-auto max-w-[690px] p-5 md:p-8`}><div className="flex flex-wrap items-center justify-between gap-2"><div><p className={`${label} text-muted`}>GitHub / Sample activity</p><h3 className="card-title mt-2">@Subin-hubs</h3></div><a href="https://github.com/Subin-hubs" className={secondary}>View GitHub {arrow}</a></div><div aria-hidden="true" className={graph}><div className="grid grid-flow-col grid-rows-7 gap-1 max-md:w-max">{Array.from({ length: 154 }, (_, i) => { const n = (i * 19 + Math.floor(i / 7) * 9 + Math.floor(i / 13) * 7) % 11; return <span key={i} style={{ animationDelay: `${i * 8}ms` }} className={`aspect-square rounded-[2px] max-md:size-4 ${n > 8 ? 'bg-ink' : n > 5 ? 'bg-ink/45' : 'bg-line'} ${seen && n > 5 ? 'motion-safe:animate-square-in' : ''}`} /> })}</div></div><p>Illustrative graph. See GitHub for actual contributions.</p></div></div>
   </section>
 }
 const journey = [
@@ -644,9 +710,9 @@ function FinalScene() {
   }
   return <section id="scene-10" data-grid-dark data-theme="dark-section" ref={ref} className={`${sectionSpace} relative isolate overflow-hidden bg-paper text-ink in-data-[grid-ready]:bg-transparent`}>
     <div className={`${shell} text-center`}>
-      <h2 className="section-title"><span className="block overflow-hidden py-[.09em]"><span className={`block ${seen ? 'motion-safe:animate-mask-rise' : ''}`}>Got an idea?</span></span><span className="block overflow-hidden py-[.09em]"><span className={`block ${seen ? 'motion-safe:animate-mask-rise motion-safe:[animation-delay:140ms]' : ''}`}>Let’s build it.</span></span></h2>
-      <Link to="/contact" magnetic className="body-copy mx-auto my-8 flex size-36 items-center justify-center rounded-full border border-line bg-paper px-5 text-center transition-transform hover:border-accent hover:bg-accent hover:text-on-accent md:size-44">Start a project {arrow}</Link>
-      <button className="body-copy min-h-11 break-all underline underline-offset-4 hover:text-accent" onClick={copy}>{email}</button><p role="status" className="min-h-6">{copied ? 'Copied ✓' : copyError ? 'Copy unavailable. Select the email to copy it manually.' : 'Click to copy email'}</p>
+      <h2 className="section-title max-md:text-[44px]"><span className="block overflow-hidden py-[.09em]"><span className={`block ${seen ? 'motion-safe:animate-mask-rise' : ''}`}>Got an idea?</span></span><span className="block overflow-hidden py-[.09em]"><span className={`block ${seen ? 'motion-safe:animate-mask-rise motion-safe:[animation-delay:140ms]' : ''}`}>Let’s build it.</span></span></h2>
+      <Link to="/contact" magnetic className="body-copy mx-auto my-8 flex size-36 items-center justify-center rounded-full border border-line bg-paper px-5 text-center transition-transform hover:border-accent hover:bg-accent hover:text-on-accent max-md:h-auto max-md:min-h-[52px] max-md:w-full max-md:gap-4 md:size-44">Start a project {arrow}</Link>
+      <button className="body-copy min-h-11 break-all underline underline-offset-4 hover:text-accent max-md:block max-md:w-full" onClick={copy}>{email}</button><p role="status" className="min-h-6">{copied ? 'Copied ✓' : copyError ? 'Copy unavailable. Select the email to copy it manually.' : 'Click to copy email'}</p>
     </div>
   </section>
 }
@@ -672,18 +738,18 @@ function ProjectCatalog({ items, viewToggle = false }: { items: Project[]; viewT
   }
   return <div>
       <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-y border-line py-3">
-        <div role="group" aria-label="Filter projects" className="flex flex-wrap gap-1.5">{['All', 'Apps', 'Websites', 'UI/UX'].map(f => <button key={f} aria-pressed={f === filter} onClick={() => { setFilter(f); setPreview(null) }} className={`${chip} px-3 sm:px-4 ${f === filter ? activeChip : 'border-line hover:bg-card'}`}>{f}</button>)}</div>
-        <div className="flex flex-wrap items-center gap-2"><span className={`${label} mr-2 text-muted`} aria-live="polite">{String(list.length).padStart(2, '0')} {list.length === 1 ? 'project' : 'projects'}</span>{viewToggle && <div role="group" aria-label="Project layout" className="flex gap-1">{['List', 'Grid'].map((v, i) => <button key={v} aria-pressed={grid === Boolean(i)} onClick={() => { setGrid(Boolean(i)); setPreview(null) }} className={`${chip} ${grid === Boolean(i) ? activeChip : 'border-line hover:bg-card'}`}>{v}</button>)}</div>}</div>
+        <div role="group" aria-label="Filter projects" className="flex gap-1.5 max-lg:gap-3 max-md:-mx-5 max-md:w-screen max-md:overflow-x-auto max-md:px-5 max-md:[scrollbar-width:none] lg:flex-wrap">{['All', 'Apps', 'Websites', 'UI/UX'].map(f => <button key={f} aria-pressed={f === filter} onClick={() => { setFilter(f); setPreview(null) }} className={`${chip} max-md:shrink-0 ${f === filter ? activeChip : 'border-line hover:bg-card'}`}>{f}</button>)}</div>
+        <div className="flex flex-wrap items-center gap-2"><span className={`${label} mr-2 text-muted`} aria-live="polite">{String(list.length).padStart(2, '0')} {list.length === 1 ? 'project' : 'projects'}</span>{viewToggle && <div role="group" aria-label="Project layout" className="flex gap-1 max-lg:hidden">{['List', 'Grid'].map((v, i) => <button key={v} aria-pressed={grid === Boolean(i)} onClick={() => { setGrid(Boolean(i)); setPreview(null) }} className={`${chip} ${grid === Boolean(i) ? activeChip : 'border-line hover:bg-card'}`}>{v}</button>)}</div>}</div>
       </div>
-      {grid ? <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{list.map(p => <ProjectCard key={p.slug} p={p} />)}</div> :
-      <><div aria-hidden="true" className={`${label} hidden grid-cols-[3rem_minmax(0,1.2fr)_minmax(0,1fr)_4rem_minmax(0,1.1fr)_44px] gap-3 border-b border-line px-4 py-3 text-muted md:grid`}><span>No.</span><span>Project</span><span>Category</span><span>Year</span><span>Technology / focus</span></div>
-      <ol>{list.map(p => <li key={p.slug} onPointerMove={e => pointer(e, p)} onPointerLeave={() => setPreview(null)}><WorkRow p={p} i={items.indexOf(p)} /></li>)}</ol>
+      {grid ? <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">{list.map(p => <ProjectCard key={p.slug} p={p} />)}</div> :
+      <><div aria-hidden="true" className={`${label} hidden grid-cols-[3rem_minmax(0,1.2fr)_minmax(0,1fr)_4rem_minmax(0,1.1fr)_44px] gap-3 border-b border-line px-4 py-3 text-muted lg:grid`}><span>No.</span><span>Project</span><span>Category</span><span>Year</span><span>Technology / focus</span></div>
+      <ol className="max-lg:mt-6 max-lg:grid max-lg:gap-5 md:max-lg:grid-cols-2">{list.map(p => <li key={p.slug} onPointerMove={e => pointer(e, p)} onPointerLeave={() => setPreview(null)}><WorkRow p={p} i={items.indexOf(p)} /></li>)}</ol>
       <div ref={floating} aria-hidden="true" className={`pointer-events-none fixed left-0 top-0 z-40 hidden w-64 overflow-hidden rounded-lg border border-line bg-card shadow-xl lg:block ${preview ? 'visible' : 'invisible'}`}>{preview && <ProjectPlate p={preview} />}</div></>}
   </div>
 }
 function ProjectCard({ p }: { p: Project }) {
   return <Link to={casePath(p)} cursor="View" className={`${card} ${lift} group min-w-0 overflow-hidden motion-safe:pointer-fine:cursor-none`}>
-    <ProjectPlate p={p} /><div className="flex items-center justify-between gap-2 px-4 py-5"><div className="min-w-0"><h2 className="card-title">{p.name}</h2><p className="mt-2">{p.note}</p>{p.slug === 'aadan-pradan' && <MarginNote pointing="up" angle={-3} className="mt-2">built this in one day</MarginNote>}</div><span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full border border-line group-hover:bg-ink group-hover:text-paper">↗</span></div>
+    <ProjectPlate p={p} /><div className="flex items-center justify-between gap-2 px-4 py-5"><div className="min-w-0"><h2 className="card-title">{p.name}</h2><p className="mt-2">{p.note}</p>{p.slug === 'aadan-pradan' && <MarginNote pointing="up" angle={-3} className="mt-2 max-md:hidden">built this in one day</MarginNote>}</div><span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full border border-line group-hover:bg-ink group-hover:text-paper">↗</span></div>
   </Link>
 }
 function Work() {
@@ -710,15 +776,15 @@ function CaseStudy({ p }: { p: Project }) {
   const concept = conceptDetails[p.slug]
   const details = afforda ? affordaDetails : concept ? affordaDetails.map(([title], i) => [title, concept[i]]) : [['The idea', p.summary], ['Design direction', 'Keep the primary task easy to find and give it a clear starting point.'], ['Project status', p.note]]
   return <><section className={`${shell} ${sectionEnd} pt-7 md:pt-10`}>
-    <nav aria-label="Breadcrumb" className="site-label mb-4 flex items-center gap-3"><Link className="inline-flex min-h-11 items-center underline decoration-line underline-offset-4 hover:decoration-accent" to="/work">Work</Link><span>/</span><span aria-current="page">{p.name}</span></nav>
+    <nav aria-label="Breadcrumb" className="site-label mb-4 flex items-center gap-3"><Link className="inline-flex min-h-11 items-center underline decoration-line underline-offset-4 hover:decoration-accent max-lg:min-w-11" to="/work">Work</Link><span>/</span><span aria-current="page">{p.name}</span></nav>
     <div className="mb-7 grid items-end gap-5 md:mb-10 md:grid-cols-[2fr_1fr] md:gap-8"><div className="min-w-0"><h1 className="card-title">{p.name}</h1><p className="mt-3">{p.subtitle}.</p></div><p className="max-w-sm">{p.summary}</p></div>
     <figure className="overflow-hidden rounded-xl border border-line bg-card"><div className={projects.indexOf(p) % 3 === 2 ? 'bg-[#e3e3df]' : 'bg-[#202020]'}><div className="mx-auto max-w-[960px]"><ProjectPlate p={p} /></div></div><figcaption className={`${label} flex flex-wrap justify-between gap-2 px-4 py-4 text-muted md:px-6`}><span>Fig. 01 / {p.name}</span><span>{realOf(p)?.image ? 'Screenshot' : 'Illustrative mockup'}</span></figcaption></figure>
     <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-4">
-      {(afforda ? [['Role', 'Research · UI design · Flutter · Release'], ['Timeline', 'From concept to Play Store release'], ['Tools', 'Flutter · Dart · Riverpod · i18n'], ['Links', '']] : [['Discipline', p.type], ['Status', p.status], ['Focus', p.note], realOf(p) ? ['Links', ''] : ['Project', `No. ${String(projects.indexOf(p) + 1).padStart(2, '0')}`]]).map(([k, v]) => <div key={k} className="bg-card px-4 py-4 md:px-6"><dt className={`${label} mb-2 text-muted`}>{k}</dt><dd>{k === 'Links' && !afforda ? <div className="flex flex-wrap gap-x-4">{realOf(p)?.demo && <a className={secondary} href={realOf(p)!.demo!} target="_blank" rel="noreferrer">{realOf(p)!.demoLabel ?? 'Live demo'} ↗</a>}<a className={secondary} href={realOf(p)?.github} target="_blank" rel="noreferrer">GitHub ↗</a></div> : k === 'Links' ? <div className="flex flex-wrap gap-x-4"><a className={secondary} href={featuredProject.demo ?? ''} target="_blank" rel="noreferrer">Google Play ↗</a><a className={secondary} href={featuredProject.github} target="_blank" rel="noreferrer">GitHub ↗</a></div> : v}</dd></div>)}
+      {(afforda ? [['Role', 'Research · UI design · Flutter · Release'], ['Timeline', 'From concept to Play Store release'], ['Tools', 'Flutter · Dart · Riverpod · i18n'], ['Links', '']] : [['Discipline', p.type], ['Status', p.status], ['Focus', p.note], realOf(p) ? ['Links', ''] : ['Project', `No. ${String(projects.indexOf(p) + 1).padStart(2, '0')}`]]).map(([k, v]) => <div key={k} className="bg-card px-4 py-4 md:px-6"><dt className={`${label} mb-2 text-muted`}>{k}</dt><dd>{k === 'Links' && !afforda ? <div className="flex flex-wrap gap-x-4 max-lg:gap-y-3">{realOf(p)?.demo && <a className={secondary} href={realOf(p)!.demo!} target="_blank" rel="noreferrer">{realOf(p)!.demoLabel ?? 'Live demo'} ↗</a>}<a className={secondary} href={realOf(p)?.github} target="_blank" rel="noreferrer">GitHub ↗</a></div> : k === 'Links' ? <div className="flex flex-wrap gap-x-4 max-lg:gap-y-3"><a className={secondary} href={featuredProject.demo ?? ''} target="_blank" rel="noreferrer">Google Play ↗</a><a className={secondary} href={featuredProject.github} target="_blank" rel="noreferrer">GitHub ↗</a></div> : v}</dd></div>)}
     </dl>
     {realOf(p) && <div className="mt-5 grid gap-5 md:grid-cols-[2fr_1fr]"><div className={`${card} p-5 md:p-6`}><h2 className={`${label} mb-3 text-muted`}>Key features</h2><p className="mb-4 max-w-2xl">{realOf(p)!.description}</p><ul className="grid gap-2">{realOf(p)!.features.map(f => <li key={f} className="flex gap-3"><span aria-hidden="true">→</span>{f}</li>)}</ul></div><div className={`${card} p-5 md:p-6`}><h2 className={`${label} mb-3 text-muted`}>Tech stack</h2><div className="flex flex-wrap gap-1.5">{realOf(p)!.stack.map(t => <Tag key={t}>{t}</Tag>)}</div></div></div>}
     </section>
-    <div className={shell}>{details.map(([title, text]) => <section key={title} className={`${section} grid gap-4 md:grid-cols-[1fr_2fr] md:gap-8`}><h2 className="section-title">{title}</h2><div><p className="max-w-2xl text-muted">{text}</p>
+    <div className={shell}>{details.map(([title, text]) => <section key={title} className={`${section} grid gap-4 lg:grid-cols-[1fr_2fr] lg:gap-8`}><h2 className="section-title">{title}</h2><div><p className="max-w-2xl text-muted">{text}</p>
       {(title === 'Wireframes' || title === 'Final design') && <figure className="mt-5 overflow-hidden rounded-xl border border-line bg-card"><ProjectPlate p={p} mode={title === 'Wireframes' ? 'wire' : 'final'} /><figcaption className={`${label} px-4 py-3 text-muted`}>{title} / {title === 'Final design' && realOf(p)?.image ? 'Screenshot' : 'Illustrative mockup'}</figcaption></figure>}
       {afforda && title === 'Results' && <div className="mt-6 grid grid-cols-3 divide-x divide-line rounded-xl border border-line bg-card">{[['05', 'Languages'], ['07', 'Currencies'], ['01', 'Launch']].map(([n, t]) => <div className="px-2 py-4 sm:px-5" key={t}><p className="display-type text-4xl leading-none sm:text-6xl">{n}</p><p className="site-label mt-1">{t}</p></div>)}</div>}
     </div></section>)}<div className={sectionEnd}><Button to="/work" quiet>Back to all work</Button></div></div>
@@ -735,9 +801,9 @@ function SkillGroup({ group, index }: { group: typeof skillGroups[number]; index
   return <article className={`${card} p-5 md:p-6`}><div className="mb-4 flex items-start justify-between gap-2"><h3 className="card-title">{group.name}</h3><span className={`${label} text-muted`}>0{index + 1}</span></div><p className="mb-5 text-muted">{group.items.join(' · ')}</p><div className="flex items-center justify-between gap-3 border-t border-line pt-3"><span className={`${label} text-muted`}>{group.use}</span><span aria-hidden="true" className="flex gap-0.5">{Array.from({ length: 5 }, (_, i) => <span key={i} className={`h-1 w-2.5 rounded-sm sm:w-4 ${i < group.level ? 'bg-ink' : 'bg-line'}`} />)}</span></div></article>
 }
 function Skills() {
-  return <section className={section}><div className={shell}><SectionHead title="Skills & toolkit" /><div className="grid items-start gap-5 lg:grid-cols-12">
-    <div className="grid gap-4 sm:grid-cols-2 lg:col-span-8">{skillGroups.map((group, i) => <SkillGroup key={group.name} group={group} index={i} />)}</div>
-    <aside className={`${card} p-5 md:p-6 lg:col-span-4`}><p className={`${label} mb-3 text-muted`}>GitHub / Activity</p><h3 className="card-title">@Subin-hubs</h3><div aria-hidden="true" className="my-5 grid grid-flow-col grid-rows-7 gap-[3px]">{Array.from({ length: 154 }, (_, i) => { const n = (i * 19 + Math.floor(i / 7) * 9 + Math.floor(i / 13) * 7) % 11; return <span key={i} className={`aspect-square rounded-[2px] ${n > 8 ? 'bg-ink' : n > 5 ? 'bg-ink/45' : 'bg-line'}`} /> })}</div><p>Illustrative activity graph. See GitHub for actual contributions this year.</p><div className="mt-2 flex flex-wrap gap-x-4"><a className={secondary} href="https://github.com/Subin-hubs?tab=repositories">Repositories {arrow}</a><a className={secondary} href="https://github.com/Subin-hubs">Contributions {arrow}</a></div></aside>
+  return <section className={section}><div className={shell}><SectionHead title="Skills & toolkit" /><div className="grid items-start gap-5 max-lg:grid-cols-[minmax(0,1fr)] lg:grid-cols-12">
+    <div className="grid gap-4 md:grid-cols-2 lg:col-span-8">{skillGroups.map((group, i) => <SkillGroup key={group.name} group={group} index={i} />)}</div>
+    <aside className={`${card} p-5 md:p-6 lg:col-span-4`}><p className={`${label} mb-3 text-muted`}>GitHub / Activity</p><h3 className="card-title">@Subin-hubs</h3><div aria-hidden="true" className={graph}><div className="grid grid-flow-col grid-rows-7 gap-[3px] max-md:w-max">{Array.from({ length: 154 }, (_, i) => { const n = (i * 19 + Math.floor(i / 7) * 9 + Math.floor(i / 13) * 7) % 11; return <span key={i} className={`aspect-square rounded-[2px] max-md:size-4 ${n > 8 ? 'bg-ink' : n > 5 ? 'bg-ink/45' : 'bg-line'}`} /> })}</div></div><p>Illustrative activity graph. See GitHub for actual contributions this year.</p><div className="mt-2 flex flex-wrap gap-x-4 max-lg:gap-y-3"><a className={secondary} href="https://github.com/Subin-hubs?tab=repositories">Repositories {arrow}</a><a className={secondary} href="https://github.com/Subin-hubs">Contributions {arrow}</a></div></aside>
   </div></div></section>
 }
 const education = [['2023–now', 'Freelance / personal projects', 'Afforda release, personal builds and hackathons'], ...realEducation.map(e => [e.period, e.title, `${e.place} · ${e.status === 'ongoing' ? 'Ongoing' : 'Completed'}`])]
@@ -748,7 +814,7 @@ function CV() {
 }
 function TimelineItem({ item }: { item: string[] }) {
   const [date, name, school] = item
-  return <li className="relative grid gap-1 border-b border-line py-5 pl-6 sm:grid-cols-[10rem_1fr] sm:pl-8"><span aria-hidden="true" className="absolute -left-[5px] top-6 size-[11px] rounded-full border-2 border-paper bg-ink" /><span className={`${label} text-muted`}>{date}</span><div><h3 className="card-title">{name}</h3><p className="mt-1 text-muted">{school}</p></div></li>
+  return <li className="relative grid gap-1 border-b border-line py-5 pl-6 md:grid-cols-[10rem_1fr] md:pl-8"><span aria-hidden="true" className="absolute -left-[5px] top-6 size-[11px] rounded-full border-2 border-paper bg-ink" /><span className={`${label} text-muted`}>{date}</span><div><h3 className="card-title">{name}</h3><p className="mt-1 text-muted">{school}</p></div></li>
 }
 function Experience() {
   const { ref, seen } = useInView<HTMLOListElement>()
@@ -756,9 +822,9 @@ function Experience() {
   const modal = useRef<HTMLDialogElement>(null)
   return <section className={section}><div className={shell}><SectionHead title="Experience & education" action={<CV />} />
     <div className="relative ml-1 border-t border-line"><span aria-hidden="true" className={`absolute inset-y-0 left-0 w-px origin-top bg-muted motion-safe:transition-transform motion-safe:duration-1000 ${seen ? 'scale-y-100' : 'motion-safe:scale-y-0'}`} /><ol ref={ref}>{education.map(item => <TimelineItem key={item[1]} item={item} />)}</ol></div>
-    <h3 className="section-title mb-4 mt-20 lg:mt-[120px]">Certificates</h3><ul className="grid gap-3 sm:grid-cols-2">{realCerts.map(c => <li key={c.key}><button className={`${card} ${lift} group flex h-full w-full flex-col overflow-hidden text-left hover:border-muted`} onClick={() => { setCert(c); modal.current?.showModal() }}><img src={asset(c.image)} alt="" loading="lazy" className="aspect-[2] w-full border-b border-line bg-paper object-cover object-top" /><span className="flex w-full flex-1 items-center justify-between gap-3 p-5"><span className="min-w-0"><span className={`${label} block text-muted`}>{c.number} / {c.category}</span><strong className="card-title mt-2 block">{c.title}</strong><span className="mt-1 block">{c.issuer}</span></span><span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full border border-line group-hover:bg-ink group-hover:text-paper">↗</span></span></button></li>)}</ul>
+    <h3 className="section-title mb-4 mt-[72px] md:mt-24 lg:mt-[120px]">Certificates</h3><ul className="grid gap-3 md:grid-cols-2">{realCerts.map(c => <li key={c.key}><button className={`${card} ${lift} group flex h-full w-full flex-col overflow-hidden text-left hover:border-muted`} onClick={() => { setCert(c); modal.current?.showModal() }}><img {...responsiveImage(c.image)} alt="" loading="lazy" className="aspect-[2] w-full border-b border-line bg-paper object-cover object-top" /><span className="flex w-full flex-1 items-center justify-between gap-3 p-5"><span className="min-w-0"><span className={`${label} block text-muted`}>{c.number} / {c.category}</span><strong className="card-title mt-2 block">{c.title}</strong><span className="mt-1 block">{c.issuer}</span></span><span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full border border-line group-hover:bg-ink group-hover:text-paper">↗</span></span></button></li>)}</ul>
     <dialog aria-labelledby="certificate-title" ref={modal} className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-h-[90dvh] max-w-2xl overflow-y-auto rounded-xl border border-line bg-card p-6 text-ink backdrop:bg-black/60 md:p-9"><div className="flex items-center justify-between gap-4"><p className={label}>Verified credential</p><button className={`${chip} border-line`} onClick={() => modal.current?.close()} autoFocus>Close ×</button></div>
-      <img src={asset(cert.image)} alt={`${cert.title} certificate`} className="mt-4 w-full rounded-lg border border-line bg-paper" />
+      <img {...responsiveImage(cert.image)} loading="lazy" alt={`${cert.title} certificate`} className="mt-4 w-full rounded-lg border border-line bg-paper" />
       <h2 id="certificate-title" className="card-title mt-6">{cert.title}</h2>
       <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-3"><div><dt className={`${label} text-muted`}>Issued by</dt><dd>{cert.issuer}</dd></div><div><dt className={`${label} text-muted`}>Year</dt><dd>{cert.issued}</dd></div>{cert.certificationNumber && <div><dt className={`${label} text-muted`}>Certificate no.</dt><dd>{cert.certificationNumber}</dd></div>}</dl>
       <p className="mt-4 text-muted">{cert.description}</p>
@@ -769,7 +835,7 @@ function Experience() {
 }
 function About() {
   return <><PageHeader title="Hi, I’m Subin. I build things.">Flutter developer, web developer and interface designer. Based in Kathmandu, Nepal.</PageHeader>
-    <section className={`${shell} ${sectionSpace} grid gap-4 md:grid-cols-[1fr_2fr] md:gap-8`}><h2 className="section-title">Crafting apps, one widget at a time.</h2><div><div className="mb-5 grid max-w-2xl gap-4 text-muted">{profile.about.map(t => <p key={t.slice(0, 20)}>{t}</p>)}</div><div className="flex flex-wrap items-center gap-x-5 gap-y-3"><CV /><a className={secondary} href={profile.github} target="_blank" rel="noreferrer">GitHub {arrow}</a><a className={secondary} href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn {arrow}</a></div></div></section>
+    <section className={`${shell} ${sectionSpace} grid gap-4 lg:grid-cols-[1fr_2fr] lg:gap-8`}><h2 className="section-title">Crafting apps, one widget at a time.</h2><div><div className="mb-5 grid max-w-2xl gap-4 text-muted">{profile.about.map(t => <p key={t.slice(0, 20)}>{t}</p>)}</div><div className="flex flex-wrap items-center gap-x-5 gap-y-3"><CV /><a className={secondary} href={profile.github} target="_blank" rel="noreferrer">GitHub {arrow}</a><a className={secondary} href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn {arrow}</a></div></div></section>
     <Skills /><Experience />
   </>
 }
@@ -786,6 +852,11 @@ function Testimonials({ paused }: { paused: boolean }) {
   const { ref, seen } = useInView<HTMLDivElement>()
   const drag = useRef<number | null>(null)
   const auto = seen && !paused && !localPause && !inspect
+  // Below 1024px the quotes follow the finger; CSS ignores these values on wider screens.
+  const follow = (host: HTMLElement, x: number | null) => {
+    host.toggleAttribute('data-dragging', x !== null)
+    host.style.setProperty('--drag', `${x ?? 0}px`)
+  }
   const move = (n: number) => setIndex(i => (i + n + quotes.length) % quotes.length)
   useEffect(() => {
     if (!auto) return
@@ -797,10 +868,10 @@ function Testimonials({ paused }: { paused: boolean }) {
     return () => { clearTimeout(timer); preference.removeEventListener('change', sync) }
   }, [index, auto])
   return <section id="scene-08" className={section}><div className={shell}><SectionHead title="Kind words." />
-    <div ref={ref} data-cursor="Drag" className="mx-auto grid min-h-[340px] max-w-5xl touch-pan-y select-none items-center text-center motion-safe:pointer-fine:cursor-none md:min-h-[390px]" onPointerEnter={e => { if (e.pointerType === 'mouse') setInspect(true) }} onPointerLeave={() => setInspect(false)} onPointerDown={e => { if (e.button !== 0) return; drag.current = e.clientX; setInspect(true); e.currentTarget.setPointerCapture(e.pointerId) }} onPointerUp={e => { if (drag.current !== null && Math.abs(e.clientX - drag.current) > 35) move(e.clientX < drag.current ? 1 : -1); drag.current = null; setInspect(false) }} onPointerCancel={() => { drag.current = null; setInspect(false) }}>
-      {quotes.map((quote, i) => <figure key={quote.initials} aria-hidden={i !== index} className={`col-start-1 row-start-1 px-3 py-6 transition-opacity duration-700 ease-[cubic-bezier(.22,1,.36,1)] ${i === index ? 'opacity-100' : 'pointer-events-none opacity-0'}`}><span className="display-type mb-3 block h-12 text-7xl leading-none" aria-hidden="true">“</span><blockquote className="display-type text-[clamp(2.6rem,6vw,6rem)] font-normal">{quote.text}</blockquote><figcaption className="mt-7 flex items-center justify-center gap-3 text-left"><span className={`${label} grid size-11 place-items-center rounded-full border border-line bg-card`} aria-hidden="true">{quote.initials}</span><span><strong className="block">{quote.name}</strong><span className="site-label block">{quote.role}</span></span></figcaption></figure>)}
+    <div ref={ref} data-cursor="Drag" className="mx-auto grid min-h-[340px] max-w-5xl touch-pan-y select-none items-center text-center motion-safe:pointer-fine:cursor-none max-lg:overflow-hidden md:min-h-[390px]" onPointerEnter={e => { if (e.pointerType === 'mouse') setInspect(true) }} onPointerLeave={() => setInspect(false)} onPointerDown={e => { if (e.button !== 0) return; drag.current = e.clientX; setInspect(true); e.currentTarget.setPointerCapture(e.pointerId) }} onPointerMove={e => { if (drag.current !== null && Math.abs(e.clientX - drag.current) > 6) follow(e.currentTarget, e.clientX - drag.current) }} onPointerUp={e => { follow(e.currentTarget, null); if (drag.current !== null && Math.abs(e.clientX - drag.current) > 35) move(e.clientX < drag.current ? 1 : -1); drag.current = null; setInspect(false) }} onPointerCancel={e => { follow(e.currentTarget, null); drag.current = null; setInspect(false) }}>
+      {quotes.map((quote, i) => <figure key={quote.initials} aria-hidden={i !== index} style={{ '--slide': Math.sign(i - index) } as CSSProperties} className={`col-start-1 row-start-1 px-3 py-6 transition-opacity duration-700 ease-[cubic-bezier(.22,1,.36,1)] max-lg:[transform:translateX(calc(var(--slide)*100%_+_var(--drag,0px)))] max-lg:transition-[opacity,transform] max-lg:duration-500 max-lg:in-data-dragging:transition-none ${i === index ? 'opacity-100' : `pointer-events-none opacity-0 ${Math.abs(i - index) === 1 ? 'max-lg:in-data-dragging:opacity-100' : ''}`}`}><span className="display-type mb-3 block h-12 text-7xl leading-none" aria-hidden="true">“</span><blockquote className="display-type text-[clamp(2.6rem,6vw,6rem)] font-normal">{quote.text}</blockquote><figcaption className="mt-7 flex items-center justify-center gap-3 text-left"><span className={`${label} grid size-11 place-items-center rounded-full border border-line bg-card`} aria-hidden="true">{quote.initials}</span><span><strong className="block">{quote.name}</strong><span className="site-label block">{quote.role}</span></span></figcaption></figure>)}
     </div>
-    <div className="mx-auto max-w-lg"><div role="group" aria-label="Browse testimonials" className="flex justify-end gap-2"><button className={arrowButton} aria-label="Previous testimonial" onClick={() => move(-1)}>←</button><button className={`${chip} hidden border-line motion-safe:inline-flex`} aria-label="Pause testimonial rotation" aria-pressed={localPause} onClick={() => setLocalPause(v => !v)}>{localPause ? 'Play' : 'Pause'}</button><button className={arrowButton} aria-label="Next testimonial" onClick={() => move(1)}>→</button></div><p className="mt-4 text-center">Illustrative testimonials, not verified quotes.</p></div>
+    <div className="mx-auto max-w-lg"><div role="group" aria-label="Browse testimonials" className="flex items-center justify-center gap-3 lg:justify-end lg:gap-2">{quotes.map((quote, i) => <button key={quote.initials} type="button" aria-label={`Show testimonial ${i + 1}`} aria-current={i === index} className="grid size-11 place-items-center lg:hidden" onClick={() => setIndex(i)}><span className={`size-2.5 rounded-full transition-opacity bg-ink ${i === index ? '' : 'opacity-25'}`} /></button>)}<button className={`${arrowButton} max-lg:hidden`} aria-label="Previous testimonial" onClick={() => move(-1)}>←</button><button className={`${chip} hidden border-line motion-safe:inline-flex`} aria-label="Pause testimonial rotation" aria-pressed={localPause} onClick={() => setLocalPause(v => !v)}>{localPause ? 'Play' : 'Pause'}</button><button className={`${arrowButton} max-lg:hidden`} aria-label="Next testimonial" onClick={() => move(1)}>→</button></div><p className="mt-4 text-center">Illustrative testimonials, not verified quotes.</p></div>
   </div></section>
 }
 const posts = [
@@ -826,12 +897,14 @@ const postDate = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric',
 function BlogCard({ p, index, story = false }: { p: Post; index: number; story?: boolean }) {
   return <Link to={postPath(p)} className={`${card} ${lift} group flex h-full min-w-0 flex-col overflow-hidden ${story ? 'motion-safe:hover:rotate-2' : ''}`}><div className="overflow-hidden"><WorkspacePhoto devices={index === 0} browser={story && index === 1} className={`aspect-[1.65] w-full bg-[#cdcdc8] object-cover ${p.crop} ${story ? 'motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-110' : ''}`} /></div><div className="flex flex-1 flex-col p-5"><div className="mb-4"><Tag>{p.category}</Tag></div><h3 className="card-title mb-4">{p.title}</h3><div className={`${label} mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-muted`}><span>{p.minutes} min read · <time dateTime={p.date}>{postDate.format(new Date(p.date))}</time></span><span aria-hidden="true" className="text-xl text-ink group-hover:text-accent">↗</span></div></div></Link>
 }
+// On tablets the odd last card fills its row.
+const blogGrid = 'grid gap-4 md:grid-cols-2 lg:grid-cols-3 md:max-lg:[&>*:last-child:nth-child(odd)]:col-span-2'
 function BlogCards() {
-  return <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">{posts.map((p, i) => <BlogCard p={p} key={p.slug} index={i} />)}</div>
+  return <div className={blogGrid}>{posts.map((p, i) => <BlogCard p={p} key={p.slug} index={i} />)}</div>
 }
 function BlogPreview() {
   const { ref, seen } = useInView<HTMLDivElement>()
-  return <section id="scene-09" className={section}><div className={shell}><SectionHead title="Notes & writing." action={<Button to="/blog" quiet>All posts</Button>} /><div ref={ref} className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">{posts.map((p, i) => <div key={p.slug} style={{ animationDelay: `${i * 100}ms` }} className={seen ? 'motion-safe:animate-home-rise' : ''}><BlogCard p={p} index={i} story /></div>)}</div></div></section>
+  return <section id="scene-09" className={section}><div className={shell}><SectionHead title="Notes & writing." action={<Button to="/blog" quiet>All posts</Button>} /><div ref={ref} className={blogGrid}>{posts.map((p, i) => <div key={p.slug} style={{ animationDelay: `${i * 100}ms` }} className={seen ? 'motion-safe:animate-home-rise' : ''}><BlogCard p={p} index={i} story /></div>)}</div></div></section>
 }
 function Blog() {
   return <><PageHeader title="Notes & writing.">Short draft notes on building Flutter apps, designing interfaces, and shipping projects.</PageHeader><div className={`${shell} ${sectionEnd}`}><BlogCards /></div></>
@@ -844,15 +917,16 @@ function Article({ p }: { p: Post }) {
     update(); window.addEventListener('scroll', update, { passive: true }); window.addEventListener('resize', update)
     return () => { window.removeEventListener('scroll', update); window.removeEventListener('resize', update) }
   }, [p])
-  return <><div className="pointer-events-none fixed inset-x-0 top-0 z-50 h-1 bg-line" role="progressbar" aria-label="Article reading progress" aria-valuenow={progress}><div className="h-full bg-ink" style={{ width: `${progress}%` }} /></div>
+  return <><div className="pointer-events-none fixed inset-x-0 top-0 z-50 h-1 bg-line" role="progressbar" aria-label="Article reading progress" aria-valuenow={progress}><div className="h-full origin-left bg-ink" style={{ transform: `scaleX(${progress / 100})` }} /></div>
     <article ref={article} className={`${shell} ${sectionEnd} pt-8`}><div className="mb-4 flex items-center justify-between gap-3 text-muted"><Link to="/blog" className={secondary}>← All posts</Link><span className={label}>{p.category} / Draft</span></div>
       <h1 className="section-title max-w-5xl">{p.title}</h1><p className={`${label} my-5 text-muted`}>{p.minutes} min read · <time dateTime={p.date}>{postDate.format(new Date(p.date))}</time></p>
       <figure className={`${card} mb-10 overflow-hidden lg:mb-[60px]`}><WorkspacePhoto devices={p === posts[0]} className={`max-h-[440px] min-h-40 w-full bg-[#cdcdc8] object-cover ${p.crop}`} /><figcaption className={`${label} px-4 py-3 text-muted`}>Fig. 01 / Workspace illustration</figcaption></figure>
-      {p.content.map(([title, text], i) => <section key={title} className={`${section} grid gap-3 last-of-type:pb-0 md:grid-cols-[1fr_1.6fr] md:gap-8 lg:last-of-type:pb-0`}><h2 className="section-title">{p.slug === 'figma-to-flutter' && <span className={`${label} mr-3 align-middle text-muted`}><span className="sr-only">Step </span>{String(i + 1).padStart(2, '0')}</span>}{title}</h2><p className="max-w-xl text-muted">{text}</p></section>)}
+      {p.content.map(([title, text], i) => <section key={title} className={`${section} grid gap-3 last-of-type:pb-0 md:last-of-type:pb-0 lg:grid-cols-[1fr_1.6fr] lg:gap-8 lg:last-of-type:pb-0`}><h2 className="section-title">{p.slug === 'figma-to-flutter' && <span className={`${label} mr-3 align-middle text-muted`}><span className="sr-only">Step </span>{String(i + 1).padStart(2, '0')}</span>}{title}</h2><p className="max-w-xl text-muted">{text}</p></section>)}
       {p === posts[0] && <div className="mt-6"><Button to="/work/afforda" quiet>Read the Afforda case study</Button></div>}
     </article></>
 }
-const field = 'body-copy min-h-12 w-full min-w-0 rounded-lg border border-line bg-paper px-3 py-2 font-sans font-normal tracking-normal text-ink normal-case placeholder:text-muted'
+const fieldBase = 'body-copy w-full min-w-0 rounded-lg border border-line bg-paper px-3 py-2 font-sans font-normal tracking-normal text-ink normal-case placeholder:text-muted'
+const field = `${fieldBase} min-h-12 max-lg:min-h-[52px]`
 function Contact({ service }: { service: string }) {
   const [selected, setSelected] = useState(service)
   const [done, setDone] = useState(false)
@@ -883,9 +957,9 @@ function Contact({ service }: { service: string }) {
   }
   useEffect(() => { if (done) success.current?.focus() }, [done])
   return <section className={`${shell} ${sectionSpace}`}>
-    <div className="grid items-start gap-x-8 gap-y-20 md:grid-cols-[1fr_1fr] lg:grid-cols-[1.1fr_1fr] lg:gap-x-16">
+    <div className="grid items-start gap-x-8 gap-y-12 lg:grid-cols-[1.1fr_1fr] lg:gap-x-16 lg:gap-y-20">
     <div className="min-w-0">
-      <h1 className="section-title mb-5">Got an idea?<br />Let’s build it.</h1>
+      <h1 className="section-title mb-5 max-md:text-[44px]">Got an idea?<br />Let’s build it.</h1>
       <p className="max-w-sm text-muted">Tell me what you’re working on and where you could use a hand.</p>
       <div className="mt-7 border-y border-line py-4 md:mt-9"><p className={`${label} text-muted`}>Direct email</p><a href={`mailto:${email}`} className="body-copy inline-flex min-h-11 max-w-full items-center break-all underline decoration-line underline-offset-4 hover:decoration-current">{email}</a><div className="flex flex-wrap items-center gap-x-4 gap-y-2"><p className="text-muted">I reply within 24 hours.</p><MarginNote pointing="up" angle={2}>I actually reply :)</MarginNote></div></div>
       <div className="mt-3 flex flex-wrap gap-x-5">{socials.map(([name, href]) => <a key={name} className={secondary} href={href}>{name} {arrow}</a>)}</div>
@@ -893,9 +967,9 @@ function Contact({ service }: { service: string }) {
     {done ? <div className="rounded-xl border border-line bg-card p-5 sm:p-7 lg:p-9"><h2 tabIndex={-1} ref={success} className="card-title mb-4">Thanks! I’ll get back to you within 24 hours.</h2><p className="mb-5 text-muted">Your message is on its way to my inbox.</p><Button to="/">Back to home</Button></div> : <form className="grid min-w-0 gap-5 rounded-xl border border-line bg-card p-5 sm:p-7 lg:p-9" onSubmit={e => { e.preventDefault(); void send(e.currentTarget) }}>
     <div className="border-b border-line pb-4"><h2 className="card-title">Tell me about your project.</h2></div>
     <div className="grid gap-4 lg:grid-cols-2"><label className={`${label} grid min-w-0 gap-2`}>Name<input name="name" autoComplete="name" required className={field} placeholder="Your name" /></label><label className={`${label} grid min-w-0 gap-2`}>Email<input name="email" type="email" autoComplete="email" required className={field} placeholder="you@example.com" /></label></div>
-    <fieldset><legend className={`${label} mb-2`}>What do you need?</legend><div className="flex flex-wrap gap-2">{['App', 'Website', 'UI/UX', 'Hiring'].map(s => <label key={s} className={`${chip} cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 ${selected === s ? activeChip : 'border-line hover:bg-paper'}`}><input className="sr-only" type="radio" name="service" value={s} checked={s === selected} onChange={() => setSelected(s)} />{s}</label>)}</div></fieldset>
+    <fieldset><legend className={`${label} mb-2`}>What do you need?</legend><div className="flex flex-wrap gap-2 max-lg:gap-3 max-md:grid max-md:grid-cols-2">{['App', 'Website', 'UI/UX', 'Hiring'].map(s => <label key={s} className={`${chip} cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 ${selected === s ? activeChip : 'border-line hover:bg-paper'}`}><input className="sr-only" type="radio" name="service" value={s} checked={s === selected} onChange={() => setSelected(s)} />{s}</label>)}</div></fieldset>
     <label className={`${label} grid gap-2`}>Budget<select name="budget" defaultValue="" className={field}><option value="">Select a range (USD)</option><option>Under $500</option><option>$500–$1,500</option><option>$1,500–$3,000</option><option>$3,000+</option><option>Not sure yet</option></select></label>
-    <label className={`${label} grid gap-2`}>Message<textarea name="message" required className={`${field} min-h-32 resize-y`} placeholder="A little about your project…" /></label><div className="flex flex-wrap items-center gap-4"><button type="submit" disabled={sending} className={`${primary} disabled:opacity-60`}>{sending ? 'Sending…' : <>Send message {arrow}</>}</button>{error && <p role="alert" className="text-muted">{error}</p>}</div></form>}
+    <label className={`${label} grid gap-2`}>Message<textarea name="message" required className={`${fieldBase} min-h-32 resize-y`} placeholder="A little about your project…" /></label><div className="flex flex-wrap items-center gap-4"><button type="submit" disabled={sending} className={`${primary} disabled:opacity-60 max-md:min-h-[52px] max-md:w-full`}>{sending ? 'Sending…' : <>Send message {arrow}</>}</button>{error && <p role="alert" className="text-muted">{error}</p>}</div></form>}
     </div></section>
 }
 function NotFound() {
@@ -912,7 +986,7 @@ function CustomCursor({ route }: { route: string }) {
   const cursor = useRef<HTMLDivElement>(null)
   const [mode, setMode] = useState('')
   useEffect(() => {
-    const preference = matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)')
+    const preference = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)')
     const hide = () => { if (cursor.current) cursor.current.style.visibility = 'hidden' }
     const move = (e: globalThis.PointerEvent) => {
       if (!preference.matches || e.pointerType !== 'mouse' || !cursor.current || !(e.target instanceof Element) || e.target.closest('dialog, input, select, textarea, [contenteditable]')) { hide(); return }
@@ -926,7 +1000,7 @@ function CustomCursor({ route }: { route: string }) {
     window.addEventListener('pointermove', move, { passive: true }); window.addEventListener('scroll', hide, { passive: true }); window.addEventListener('blur', hide); document.documentElement.addEventListener('pointerleave', hide)
     return () => { window.removeEventListener('pointermove', move); window.removeEventListener('scroll', hide); window.removeEventListener('blur', hide); document.documentElement.removeEventListener('pointerleave', hide) }
   }, [route])
-  return <div ref={cursor} aria-hidden="true" className="pointer-events-none invisible fixed left-0 top-0 z-[49]"><span className="site-label grid size-[60px] -translate-1/2 place-items-center rounded-full border border-paper bg-ink text-paper">{mode}</span></div>
+  return <div ref={cursor} aria-hidden="true" className="pointer-events-none invisible [@media(hover:none)]:hidden fixed left-0 top-0 z-[49]"><span className="site-label grid size-[60px] -translate-1/2 place-items-center rounded-full border border-paper bg-ink text-paper">{mode}</span></div>
 }
 const kathmandu = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kathmandu', hour: '2-digit', minute: '2-digit' })
 export default function App() {
@@ -962,7 +1036,9 @@ export default function App() {
     const title = describe(to.split('?')[0])
     setTransition({ title, id: performance.now(), page: pages.includes(title) })
     // Swap pages while the panel covers the screen: 300ms in, 100ms held, 300ms out.
-    timers.current = [window.setTimeout(reveal, 310), window.setTimeout(() => setTransition(null), 700)]
+    // Touch devices run the same panel in 500ms (see --animate-panel in index.css).
+    const touch = matchMedia('(hover: none)').matches
+    timers.current = [window.setTimeout(reveal, touch ? 225 : 310), window.setTimeout(() => setTransition(null), touch ? 500 : 700)]
   }
   function go(to: string) {
     if (getRoute() !== to) window.history.pushState(null, '', `#${to}`)

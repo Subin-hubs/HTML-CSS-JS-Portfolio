@@ -15,6 +15,13 @@
   --animate-square-in: square-in 600ms cubic-bezier(.22,1,.36,1) backwards;
 }
 
+/* The hero's scroll scene. Off for reduced motion, and on low-end phones and tablets (data-lite, set in App.tsx). */
+@custom-variant pin {
+  @media (prefers-reduced-motion: no-preference) {
+    :where(html:not([data-lite])) & { @slot; }
+  }
+}
+
 @theme inline {
   --color-paper: var(--paper);
   --color-ink: var(--ink);
@@ -51,19 +58,19 @@
 
 @utility section-title {
   @apply display-type;
-  font-size: 40px;
-  @media (width >= 48rem) { font-size: 72px; }
+  font-size: clamp(36px, 9vw, 72px);
+  @media (width >= 64rem) { font-size: 72px; }
 }
 
 @utility hero-title {
-  font-size: 56px;
+  font-size: clamp(44px, 12vw, 160px);
   font-weight: 700;
   font-optical-sizing: none;
   font-variation-settings: "opsz" 96;
   letter-spacing: -.04em;
-  line-height: .9;
+  line-height: .92;
   overflow-wrap: anywhere;
-  @media (width >= 64rem) { font-size: 160px; }
+  @media (width >= 64rem) { font-size: 160px; line-height: .9; }
 }
 
 @utility card-title {
@@ -81,17 +88,18 @@
   font-variation-settings: "opsz" 14;
   letter-spacing: normal;
   line-height: 1.6;
-  @media (width >= 48rem) { font-size: 1.125rem; }
+  @media (width >= 64rem) { font-size: 1.125rem; }
 }
 
 @utility site-label {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   font-optical-sizing: none;
   font-variation-settings: "opsz" 14;
   line-height: 1.375;
   letter-spacing: .06em;
   text-transform: uppercase;
+  @media (width >= 64rem) { font-size: 13px; }
 }
 
 @layer base {
@@ -127,6 +135,20 @@
     --card: #1a1a1a;
   }
   button { cursor: pointer; }
+
+  @media (width < 64rem) {
+    /* clip, where supported, keeps sticky elements working while the page is scroll-locked. */
+    body { overflow-x: hidden; }
+    @supports (overflow: clip) { body { overflow-x: clip; } }
+  }
+
+  /* Touch: presses replace hover states, and page transitions are shorter (see show() in App.tsx). */
+  @media (hover: none) {
+    :root { --animate-panel: panel 500ms both; }
+    a, button, label { -webkit-tap-highlight-color: transparent; }
+    :where(a, button) { transition: scale 150ms; }
+    :is(a, button):active { scale: .98; }
+  }
   #root ::selection { background: var(--ink); color: var(--paper); }
 
   :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {

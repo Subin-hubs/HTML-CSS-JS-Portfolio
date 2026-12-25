@@ -53,6 +53,8 @@ export const profile = {
   github: "https://github.com/Subin-hubs",
   githubHandle: "@Subin-hubs",
   linkedin: "https://www.linkedin.com/in/subin-tamang-394179300/",
+  /** Add the profile URL to show Dribbble in the mobile menu. */
+  dribbble: "",
   website: "https://www.subintamang.com.np/",
   about: [
     "I'm Subin Tamang, a Flutter & Firebase developer currently pursuing a Bachelor of Information Technology (BIT) at Texas College, Nepal. I specialize in building cross-platform mobile applications that are fast, scalable, and intuitive.",
